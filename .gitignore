@@ -14,3 +14,4 @@ captures/
 # 正式簽章金鑰絕不進版控
 *.jks
 release.keystore
+.kotlin/
