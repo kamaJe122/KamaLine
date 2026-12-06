@@ -19,7 +19,7 @@ android {
         versionCode = kmVersionCode
         versionName = "1.0.$kmVersionCode"
         // 程式內更新（In-app Update）要查詢的 GitHub repo
-        buildConfigField("String", "UPDATE_REPO", "\"kamaje122/KamaLine\"")
+        buildConfigField("String", "UPDATE_REPO", "\"kamaJe122/KamaLine\"")
     }
 
     signingConfigs {
