@@ -1,0 +1,16 @@
+# Android / Gradle
+.gradle/
+/build
+**/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+# 正式簽章金鑰絕不進版控
+*.jks
+release.keystore

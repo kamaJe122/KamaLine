@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 白色對話泡泡＋連結符號 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M54,30C39.6,30 28,39.4 28,51c0,7.4 4.7,13.9 11.9,17.6L38,78l9.6,-6.2c2,0.3 4.2,0.5 6.4,0.5c14.4,0 26,-9.4 26,-21S68.4,30 54,30z" />
+    <path android:fillColor="#06C755"
+        android:pathData="M46,46h7v4h-7a3,3 0,0 0,0 6h7v4h-7a7,7 0,0 1,0 -14zM55,46h7a7,7 0,0 1,0 14h-7v-4h7a3,3 0,0 0,0 -6h-7zM48,51h14v4h-14z" />
+</vector>

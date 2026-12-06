@@ -1,0 +1,52 @@
+name: 建置與發佈 APK
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KM_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: 單元測試
+        run: ./gradlew test --stacktrace
+
+      - name: 建置 debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: 整理 APK 檔名
+        run: cp app/build/outputs/apk/debug/app-debug.apk "KM-KamaLine-v1.0.${KM_VERSION_CODE}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KM-KamaLine-v1.0.${{ github.run_number }}
+          path: KM-KamaLine-*.apk
+
+      # 只有推到 main 才發佈 Release；App 內的「檢查更新」會讀取最新 Release
+      - name: 發佈 GitHub Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: KM KamaLine v1.0.${{ github.run_number }}
+          body: |
+            自動建置：${{ github.event.head_commit.message }}
+            手機下載下方 APK 安裝；已安裝的話，App 內「設定 → 程式內更新」即可直接更新。
+          files: KM-KamaLine-*.apk
+          make_latest: true

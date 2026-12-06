@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>KM KamaLine｜打開 LINE 聊天室</title>
+<style>
+  :root { --g:#06C755; --dk:#0B3D2E; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         font-family:-apple-system,"Noto Sans TC","PingFang TC",sans-serif; background:#F3FBF6; color:var(--dk); }
+  main { width:min(420px,92vw); text-align:center; padding:32px 20px; }
+  .bubble { width:88px; height:88px; margin:0 auto 20px; border-radius:28px; background:var(--g);
+            display:flex; align-items:center; justify-content:center; font-size:44px; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  p { margin:6px 0; line-height:1.6; font-size:15px; }
+  .btn { display:block; margin:24px 0 12px; padding:18px; border-radius:16px; background:var(--g); color:#fff;
+         font-size:20px; font-weight:700; text-decoration:none; }
+  .btn2 { display:block; padding:12px; border-radius:12px; border:2px solid var(--g); color:var(--dk);
+          text-decoration:none; font-size:15px; }
+  .err { color:#C62828; }
+  small { display:block; margin-top:24px; color:#5f7a6d; font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bubble">💬</div>
+  <h1 id="title">正在打開 LINE 聊天室…</h1>
+  <p id="msg">如果沒有自動跳轉，請按下面的大按鈕。</p>
+  <a id="open" class="btn" href="#">打開 LINE 聊天室</a>
+  <a id="intent" class="btn2" href="#">備用方式（Android Intent）</a>
+  <small>KM KamaLine 轉址頁 · 完全靜態，不收集任何資料<br>需要在 Android 手機安裝 KM KamaLine App</small>
+</main>
+<script>
+(function () {
+  var c = new URLSearchParams(location.search).get("c") || "";
+  if (!/^[0-9a-f]{10}$/.test(c)) {
+    document.getElementById("title").textContent = "連結不完整";
+    document.getElementById("msg").innerHTML = '<span class="err">網址缺少正確的 c 參數，請回 App 重新複製連結。</span>';
+    document.getElementById("open").style.display = "none";
+    document.getElementById("intent").style.display = "none";
+    return;
+  }
+  var scheme = "kamaline://open?c=" + c;
+  var intent = "intent://open?c=" + c + "#Intent;scheme=kamaline;package=com.kamaje122.kamaline;end";
+  document.getElementById("open").href = scheme;
+  document.getElementById("intent").href = intent;
+  var isAndroidChrome = /Android/i.test(navigator.userAgent) && /Chrome/i.test(navigator.userAgent);
+  // Chrome 對 intent:// 支援最好，其他瀏覽器用自訂協定
+  setTimeout(function () { location.href = isAndroidChrome ? intent : scheme; }, 50);
+})();
+</script>
+</body>
+</html>
