@@ -25,6 +25,26 @@ jobs:
           java-version: 17
 
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: false
+
+      # 測試用的模擬手機系統（約 300 MB），存起來就不用每次下載
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
+      # Maven 有時會限流（429）。這一步只負責把檔案下載齊，失敗就等一分鐘再試；
+      # 真正的測試在下一步，只跑一次，不重試
+      - name: 下載測試需要的檔案
+        run: |
+          for i in 1 2 3 4 5; do
+            ./gradlew :app:testDebugUnitTest --tests '*RepositoryTest*' --tests '*LineNotificationParserTest*' && exit 0
+            echo "::warning::第 $i 次下載沒有成功，60 秒後再試"
+            sleep 60
+          done
+          exit 0
 
       - name: 單元測試
         run: ./gradlew test --stacktrace

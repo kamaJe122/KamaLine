@@ -23,6 +23,7 @@ import com.kamaje122.kamaline.util.KeyUtil
 import com.kamaje122.kamaline.widget.ChatWidget
 import com.kamaje122.kamaline.widget.KmTileService
 import com.kamaje122.kamaline.widget.WidgetSource
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,7 +56,7 @@ class EntrancesTest {
         while (runBlocking { app.repository.all() }.size < 4 && System.currentTimeMillis() < end) Thread.sleep(10)
         runBlocking { listOf("a", "b", "c", "d").forEach { k -> app.repository.edit(KeyUtil.keyOf(k)) { it.copy(pinned = true) } } }
     }
-    @After fun close() { app.database.close() }
+    @After fun close() { app.appScope.cancel(); app.database.close() }
 
     private fun save(v: View, name: String) {
         val dir = System.getenv("KM_SHOTS") ?: return

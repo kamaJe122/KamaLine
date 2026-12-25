@@ -26,6 +26,7 @@ import com.kamaje122.kamaline.persona.FakeLine
 import com.kamaje122.kamaline.persona.Msg
 import com.kamaje122.kamaline.service.LineListenerService
 import com.kamaje122.kamaline.util.KeyUtil
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -65,7 +66,7 @@ class ScreensTest {
     @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     @Before fun ready() { until { compose.onAllNodesWithText("媽媽", substring = true).fetchSemanticsNodes().isNotEmpty() } }
-    @After fun close() { app.database.close() }
+    @After fun close() { app.appScope.cancel(); app.database.close() }
 
     private fun shot(name: String) {
         val dir = System.getenv("KM_SHOTS") ?: return

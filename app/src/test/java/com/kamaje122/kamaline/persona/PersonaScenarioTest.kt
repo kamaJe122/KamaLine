@@ -11,6 +11,7 @@ import com.kamaje122.kamaline.service.LineListenerService
 import com.kamaje122.kamaline.ui.OpenChatActivity
 import com.kamaje122.kamaline.util.KeyUtil
 import com.kamaje122.kamaline.util.LinkBuilder
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -33,7 +34,7 @@ class PersonaScenarioTest(private val job: String, private val msgs: List<Msg>) 
     private val app: KamaLineApp get() = ApplicationProvider.getApplicationContext()
 
     @Before fun clean() { ChatIntentCache.clear(); runBlocking { app.repository.deleteAll() } }
-    @After fun close() { app.database.close() }
+    @After fun close() { app.appScope.cancel(); app.database.close() }
 
     private fun chats() = runBlocking { app.repository.chats.first() }
     private fun waitFor(what: String, ok: () -> Boolean) {

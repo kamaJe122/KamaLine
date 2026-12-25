@@ -17,6 +17,7 @@ import com.kamaje122.kamaline.service.LineListenerService
 import com.kamaje122.kamaline.ui.OpenChatActivity
 import com.kamaje122.kamaline.ui.QuickReplyActivity
 import com.kamaje122.kamaline.util.KeyUtil
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -44,7 +45,7 @@ class KnownIssuesTest {
         ActivityScenario.launch<QuickReplyActivity>(QuickReplyActivity.intent(app, KeyUtil.keyOf(raw)))
 
     @Before fun clean() { ChatIntentCache.clear(); runBlocking { app.repository.deleteAll() } }
-    @After fun close() { app.database.close() }
+    @After fun close() { app.appScope.cancel(); app.database.close() }
 
     /** 等到條件成立，再多等一下確認沒有被後來的寫入蓋掉。 */
     private fun settle(ok: () -> Boolean) { val end = System.currentTimeMillis() + 3_000; while (!ok() && System.currentTimeMillis() < end) Thread.sleep(10); Thread.sleep(60) }
