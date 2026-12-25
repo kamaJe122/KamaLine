@@ -79,7 +79,7 @@ fun SetupScreen(vm: MainViewModel, onDone: () -> Unit) {
         }
         Step(4, "不要讓手機把它關掉", battery) {
             val (brand, steps) = remember { PermissionUtil.batteryGuide() }
-            Text("省電功能會在背景把 KamaLine 停掉，訊息就會漏記。$brand 的設定方法：")
+            Text("省電功能會在背景把 KamaLine 停掉，訊息就會漏記。${brand}的設定方法：")
             steps.forEachIndexed { i, t -> Text("${i + 1}. $t") }
             PhoneSketch("電池", listOf(SketchRow("KM KamaLine", ring = true), SketchRow("◉ 不受限制"), SketchRow("○ 最佳化", dim = true)))
             KmButton("打開省電設定", { open(PermissionUtil.batteryListIntent()) }, Modifier.fillMaxWidth(), tone = Tone.FILLED)
