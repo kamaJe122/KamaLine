@@ -1,7 +1,9 @@
 package com.kamaje122.kamaline
 
 import android.app.Application
+import android.app.UiModeManager
 import android.content.Context
+import android.os.Build
 import com.kamaje122.kamaline.cache.ChatIntentCache
 import com.kamaje122.kamaline.core.Avatars
 import com.kamaje122.kamaline.core.EntryKeeper
@@ -14,6 +16,7 @@ import com.kamaje122.kamaline.data.AppSettings
 import com.kamaje122.kamaline.data.ChatEntity
 import com.kamaje122.kamaline.data.ChatRepository
 import com.kamaje122.kamaline.data.SettingsStore
+import com.kamaje122.kamaline.data.Theme
 import com.kamaje122.kamaline.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +39,17 @@ class KamaLineApp : Application() {
         // 被系統收掉後重新啟動：先把入口拿回來，連結才能馬上用
         EntryKeeper.restore(this)
         appScope.launch { runCatching { Scheduler.apply(this@KamaLineApp) } }
+    }
+
+    /** 讓啟動畫面的底色跟 App 主題一致，夜間打開不會先閃一片白（Android 12 以上）。 */
+    fun applyNightMode() {
+        if (Build.VERSION.SDK_INT < 31) return
+        val mode = when (settings.current.theme) {
+            Theme.LIGHT, Theme.CONTRAST -> UiModeManager.MODE_NIGHT_NO
+            Theme.DARK, Theme.RED -> UiModeManager.MODE_NIGHT_YES
+            else -> UiModeManager.MODE_NIGHT_AUTO
+        }
+        runCatching { getSystemService(UiModeManager::class.java).setApplicationNightMode(mode) }
     }
 
     /** 畫面上顯示的名稱；匿名模式只顯示代號。 */

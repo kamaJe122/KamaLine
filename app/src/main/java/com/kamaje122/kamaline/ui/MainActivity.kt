@@ -27,7 +27,7 @@ import com.kamaje122.kamaline.ui.theme.KamaLineTheme
 
 /** 主畫面。頁面用字串堆疊記住：home、setup、settings、settings/分類、edit/代號、broadcast。 */
 class MainActivity : ComponentActivity() {
-    private val vm: MainViewModel by viewModels()
+    private val vm: MainViewModel by viewModels { MainViewModel.factory(application) }
     private var request by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {

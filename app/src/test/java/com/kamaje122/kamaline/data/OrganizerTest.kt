@@ -38,6 +38,15 @@ class OrganizerTest {
         assertEquals(listOf("交"), keys(l, s)); assertEquals(2, keys(l, s, t = at("2025-03-05T12:00:00")).size)
     }
 
+    @Test fun 星期與專注模式() {
+        val wed = LocalDateTime.of(2025, 3, 5, 18, 0) // 週三
+        val r = FolderRule("班", start = 1320, end = 420, days = 1 shl 2)
+        assertTrue("週三晚上", ChatOrganizer.inWindow(r, wed.withHour(23))); assertTrue("週四凌晨算週三的班", ChatOrganizer.inWindow(r, wed.plusDays(1).withHour(3)))
+        assertFalse("週四晚上", ChatOrganizer.inWindow(r, wed.plusDays(1).withHour(23)))
+        val s = AppSettings(focusFolder = "下一位")
+        assertTrue(ChatOrganizer.muted(c("別人"), s, wed)); assertFalse(ChatOrganizer.muted(c("客人") { it.copy(folder = "下一位") }, s, wed)); assertFalse(ChatOrganizer.muted(c("x"), AppSettings(), wed))
+    }
+
     @Test fun 跨午夜時段() {
         assertTrue(ChatOrganizer.inRange(1320, 420, 1400)); assertTrue(ChatOrganizer.inRange(1320, 420, 60)); assertFalse(ChatOrganizer.inRange(1320, 420, 600))
     }

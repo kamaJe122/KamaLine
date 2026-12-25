@@ -59,6 +59,7 @@ object Scheduler {
     /** 監聽服務斷線就重連；重連不成功才提醒。順便做整理。 */
     suspend fun watch(app: KamaLineApp) {
         housekeeping(app)
+        notifyLost(app, "有人暫時不能直接打開")
         if (!PermissionUtil.hasNotificationAccess(app) || LineListenerService.connected.value) return
         runCatching { NotificationListenerService.requestRebind(PermissionUtil.listenerComponent(app)) }
         delay(8_000)

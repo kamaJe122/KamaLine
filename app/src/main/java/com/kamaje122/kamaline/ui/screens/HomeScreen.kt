@@ -286,6 +286,7 @@ private fun ChatCard(
     val name = ctx.km.nameOf(c, s); val scheme = MaterialTheme.colorScheme
     val urgentBg = if (s.theme == com.kamaje122.kamaline.data.Theme.RED) scheme.errorContainer else KmRed.copy(alpha = .18f)
     val bg = when { selected -> scheme.primaryContainer; c.urgent -> urgentBg; r.birthday -> KmAmber.copy(alpha = .2f); else -> scheme.surfaceContainer }
+    val labelled = s.bigButtons || s.speakHelp || onMove != null
     val state = when { !r.available -> "🔴 請等對方傳訊息"; c.needsChoice && s.sameNameWarn -> "🟡 同名，打開前會先問"; else -> "🟢 可以直接打開" }
     Surface(
         Modifier.fillMaxWidth().combinedClickable(
@@ -323,11 +324,16 @@ private fun ChatCard(
                     if (!s.hidePreview && !s.anonymous) c.lastPreview?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     val count = if (c.todayCount > 1 && c.todayDate == java.time.LocalDate.now().toString()) "　今天 ${c.todayCount} 則" else ""
                     Text("$state　${agoText(c.lastSeenAt)}$count", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                    if (!selecting) Row(horizontalArrangement = Arrangement.spacedBy(gap())) {
+                    // 大按鈕或長按念說明時，用有文字的大顆按鈕；平常放右側圖示，一頁能看更多人
+                    if (!selecting && labelled) Row(horizontalArrangement = Arrangement.spacedBy(gap())) {
                         KmButton("回覆", onReply, icon = "↩️", help = "不打開 LINE，直接回覆 $name")
                         KmButton("更多", onMore, icon = "⋯", tone = Tone.OUTLINE, help = "複製連結、改名、放到桌面、刪除")
                         if (onMove != null) { KmButton("▲", { onMove(-1) }, tone = Tone.OUTLINE, help = "往上移"); KmButton("▼", { onMove(1) }, tone = Tone.OUTLINE, help = "往下移") }
                     }
+                }
+                if (!s.compact && !labelled && !selecting) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconButton(onReply, Modifier.semantics { contentDescription = "快速回覆 $name" }) { Text("↩️", style = MaterialTheme.typography.titleMedium) }
+                    IconButton(onMore, Modifier.semantics { contentDescription = "$name 更多" }) { Text("⋯", style = MaterialTheme.typography.titleLarge) }
                 }
             }
         }

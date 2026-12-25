@@ -46,6 +46,9 @@ class KnownIssuesTest {
     @Before fun clean() { ChatIntentCache.clear(); runBlocking { app.repository.deleteAll() } }
     @After fun close() { app.database.close() }
 
+    /** 等到條件成立，再多等一下確認沒有被後來的寫入蓋掉。 */
+    private fun settle(ok: () -> Boolean) { val end = System.currentTimeMillis() + 3_000; while (!ok() && System.currentTimeMillis() < end) Thread.sleep(10); Thread.sleep(60) }
+
     @Test fun 快速回覆會送到LINE() {
         post(Msg("媽媽", "吃飽沒", "m"), 1); Thread.sleep(300)
         reply("m").use {
@@ -68,7 +71,7 @@ class KnownIssuesTest {
     @Test fun 大量訊息時保留最新一則() {
         repeat(20) { r ->
             repeat(200) { post(Msg("急診群", "msg$it", "b$r"), it.toLong()) }
-            Thread.sleep(1200); assertEquals("msg199", chat("b$r").lastPreview)
+            settle { chat("b$r").lastPreview == "msg199" }; assertEquals("msg199", chat("b$r").lastPreview)
         }
     }
 
@@ -76,7 +79,7 @@ class KnownIssuesTest {
         repeat(20) { r ->
             post(Msg("群", "0", "r$r"), 0); Thread.sleep(60)
             repeat(30) { post(Msg("群", "$it", "r$r"), it.toLong()); if (it == 10) runBlocking { app.repository.rename(KeyUtil.keyOf("r$r"), "自訂") } }
-            Thread.sleep(250); assertEquals("自訂", chat("r$r").customName)
+            settle { chat("r$r").lastPreview == "29" }; assertEquals("自訂", chat("r$r").customName)
         }
     }
 
@@ -130,6 +133,13 @@ class KnownIssuesTest {
         post(Msg("媽媽", "語音通話來電中", "m"), 3); post(Msg("媽媽", "剛剛沒接到你的來電，不好意思", "m"), 4); Thread.sleep(200)
         val all = runBlocking { app.repository.chats.first() }
         assertEquals(listOf("媽媽"), all.map { it.displayName }); assertEquals("剛剛沒接到你的來電，不好意思", all[0].lastPreview)
+    }
+
+    @Test fun 在LINE讀過後紅點消失但入口還在() {
+        post(Msg("媽媽", "吃飽沒", "m"), 1); post(Msg("媽媽", "人呢", "m"), 2); Thread.sleep(200)
+        assertEquals(2, chat("m").unread)
+        service.onNotificationRemoved(FakeLine.sbn(app, Msg("媽媽", "人呢", "m"), 2), null, 8); Thread.sleep(200)
+        assertEquals(0, chat("m").unread); assertTrue(KeyUtil.keyOf("m") in ChatIntentCache.availableKeys.value)
     }
 
     @Test fun 開啟前確認時先停下來() {

@@ -1,98 +1,142 @@
 # KM KamaLine：LINE 聊天室捷徑小幫手
 
-在 Notion（手機版）點一條連結 → 直接打開 LINE 裡某個聯絡人／群組的聊天室。
+在 Notion（手機版）、桌面、小工具或自動化工具點一下 → 直接打開 LINE 裡那個人的聊天室。
 
 ```
- ┌──────────┐   點連結    ┌───────────────┐  送出 PendingIntent  ┌──────────┐
- │  Notion  │ ─────────▶ │ KM KamaLine    │ ──────────────────▶ │ LINE 聊天室│
- │ (手機版)  │ kamaline:// │ OpenChatActivity│                     └──────────┘
- └──────────┘            └───────▲───────┘
-                                 │ 快取入口（記憶體）
-                         ┌───────┴────────┐
-                         │ LINE 通知        │ ← 通知存取權（Notification Access）
-                         └────────────────┘
+ 有人傳 LINE ──▶ KamaLine 記住入口 ──▶ 你點連結 ──▶ 直達聊天室
+                       │
+                       └─ 入口不在了？留在 KamaLine 問你，不會跳到別人那裡
 ```
 
-## 功能一覽
+## 📲 安裝（第一次）
 
-| 功能 | 說明 |
+1. 到 [Releases](../../releases/latest) 下載 `KM-KamaLine-v1.0.N.apk` 並安裝。
+2. 打開 App，照「設定教學」的圖一步一步做。
+3. 請朋友傳一則 LINE，清單就會出現他。
+
+之後的新版直接在 App 裡更新：**設定 → 更新 → 檢查更新**。
+
+### 通知開關是灰色的，按不動？
+
+這是 Android 13 以上對「從瀏覽器下載的 App」的保護：
+
+```
+① 先點一次灰色開關，跳出說明 → 按「確定」
+② 應用程式資訊 → 右上角 ⋮ → 允許受限制的設定
+③ 回到通知存取權 → 開關可以按了
+```
+
+### 確認 App 沒有被換過
+
+App 的「設定 → 更新 → 簽章指紋」要和這串一樣（SHA-256）：
+
+```
+02:67:77:AC:9F:89:D0:B0:2E:23:B3:F6:41:68:A0:1C:C4:CB:EF:99:7E:46:36:FA:A4:7B:8A:10:6F:20:96:29
+```
+
+## ⚙️ 設定頁一覽
+
+| 分類 | 裡面有什麼 |
 |---|---|
-| 🔔 通知監聽 | `NotificationListenerService` 只讀 `jp.naver.line.android` 的通知，快取聊天室入口 |
-| 🔗 聊天室連結 | `kamaline://open?c=<key>`，key ＝ 聊天室識別值 SHA-1 前 10 碼 |
-| 🌐 Notion 網頁連結 | `https://kamaje122.github.io/KamaLine/?c=<key>`（GitHub Pages 轉址頁 `docs/index.html`） |
-| ✉️ 快速回覆 | `kamaline://reply?c=<key>`，透過通知的 RemoteInput 回訊息 |
-| 📌 桌面捷徑 | 每個聊天室可釘選到桌面 |
-| 🔄 程式內更新 | 設定頁「檢查更新 → 下載 → 安裝」，資料來源為本 repo 的 GitHub Releases |
-| 📋 功能總覽 | 設定頁最上方一次列出所有功能與狀態 |
+| 🗂 紀錄與過濾 | 記住最後訊息、群組、來電與系統通知、頭像、忽略的字 |
+| 🛡 防止傳錯人 | 同名先問、打開前確認、送出前確認、念出名字 |
+| 📁 分組與排序 | 分組（顏色、鈴聲、時段、星期、結束日期）、排序、專注模式、自動收起 |
+| ↩️ 快速回覆 | 範本、表情、送出後跳下一位 |
+| 🔔 提醒與鈴聲 | 緊急關鍵字、鈴聲、靜音時段、晨報、入口保持 |
+| 🔒 隱私與上鎖 | 密碼與指紋、遮住訊息、匿名模式、禁止截圖、自動清除 |
+| 🎨 外觀與操作 | 主題、字級、大按鈕、精簡清單、單手操作、雙時區 |
+| 📱 桌面與大按鈕 | 小工具、快速設定磚、長按圖示、大按鈕模式 |
+| 💼 職業設定 | 22 種工作，一次放好範本、關鍵字和分組 |
+| 🎁 更新 | 檢查、下載、安裝、測試版、簽章指紋 |
+| 💾 備份與換手機 | 備份檔（可加密碼）、匯入、CSV、清除資料 |
+| 🧰 狀態與進階 | 耗電、運作紀錄、自動化工具、關於 |
 
-### 設定頁結構（後台）
+## 🔗 連結
 
-```
-設定與功能總覽
-├── 📋 功能總覽   ← 所有功能的狀態一眼看完
-├── 🔐 權限       通知存取權／安裝不明應用程式
-├── 💬 紀錄設定   儲存訊息預覽／包含群組
-├── 🔄 程式內更新 自動檢查／檢查·下載·安裝
-├── 🗂️ 資料       統計／清除所有資料
-└── ℹ️ 關於       版本、套件、GitHub、轉址網址
-```
+| 用途 | 格式 |
+|---|---|
+| 貼在 Notion（推薦） | `https://kamaje122.github.io/KamaLine/#c=代號` |
+| App 連結：打開 | `kamaline://open?c=代號` |
+| App 連結：回覆 | `kamaline://reply?c=代號&t=先填好的字` |
 
-## 安裝
+- 代號放在 `#` 後面，瀏覽器不會把它送到網站。舊的 `?c=` 連結仍然可以用。
+- `t=` 只會先填好文字，**不會自動送出**，一定要你自己按。
+- 每個聊天室可以自訂代號，例如 `brand-a`。
+- 用電腦或 iPhone 打開連結時，頁面會顯示 QR 碼，讓你改用 Android 手機掃。
 
-1. 到 [Releases](../../releases) 下載最新的 `KM-KamaLine-v1.0.N.apk` 安裝。
-2. 之後的新版直接在 App：**設定 → 🔄 程式內更新 → 下載並安裝**。
+## ✍️ 範本寫法
 
-> 每次推送到 `main`，GitHub Actions 會自動跑測試、建置 APK 並發佈 Release（tag `v1.0.<run_number>`）。
+| 寫法 | 送出時變成 |
+|---|---|
+| `{稱呼}` | 對方的名稱 |
+| `{時間}` `{日期}` `{星期}` | 現在的時間、日期、星期 |
+| `{+10分}` | 10 分鐘後的時間 |
+| `[地點]`、`[箱數:30]` | 送出前讓你填；冒號後面是預設值 |
+| `1,2月：新年快樂` | 只在 1、2 月出現 |
 
-## 實機測試步驟
+## 🤖 自動化工具（Tasker 等）
 
-1. 安裝 APK → 開啟通知存取權（主畫面狀態卡「前往開啟」）
-2. 請朋友傳一則 LINE
-3. App 列表出現該朋友，狀態燈為 🟢
-4. 點「測試開啟」→ 應直接進入聊天室
-5. 點「複製網頁連結」貼到 Notion → 在手機 Notion 點擊 → 應進入聊天室
-6. 重開機 → 狀態燈變 🔴 → 點連結應打開 LINE 首頁並顯示「〇〇 的聊天室入口已失效…」
-7. （更新）推送新 commit 等 Actions 跑完 → App 設定頁「檢查更新」應出現新版 → 下載並安裝
+先到「設定 → 狀態與進階」打開，並複製密語。廣播內容：
 
-## 已知限制
+| 欄位 | 值 |
+|---|---|
+| Action | `com.kamaje122.kamaline.REPLY` |
+| Package | `com.kamaje122.kamaline` |
+| Extra `c` | 聊天室代號 |
+| Extra `text` | 要送的文字 |
+| Extra `token` | 設定頁裡的密語 |
 
-- 只對「最近傳過訊息」的聊天室有效，因為入口來自通知。
-- 手機重開機、App 被系統殺掉，或 LINE 主動作廢 `PendingIntent` 時，入口就會失效（列表仍保留，等新訊息恢復）。
-- 讀不到聊天紀錄，只看得到通知裡的文字。
-- 只能在手機上用；電腦版 Notion 點連結無效。
-- 不使用無障礙服務（Accessibility Service），不讀取 LINE 畫面。
-- 網路權限只用於「程式內更新」（連到 `api.github.com` 與 GitHub 下載），不上傳任何資料。
-- 程式內更新需要 repo 為**公開**（GitHub API 未登入只能讀公開 repo 的 Releases）。
+## 🚧 做不到的事
 
-## 簽章說明
+這些是 Android 或 LINE 的限制，不是設定問題：
 
-APK 使用 repo 內固定的 `app/km-debug.keystore`（debug 等級金鑰），讓每次 CI 建置的簽章一致，才能覆蓋安裝更新。
-這把金鑰是公開的，只適合個人側載（Sideload）使用；若要上架 Google Play，請改用存在 GitHub Secrets 的正式金鑰。
+- 只有「傳過訊息給你」的聊天室才有入口，因為入口來自 LINE 的通知。
+- **手機重開機後，入口會全部消失**，要等對方再傳一次。清單、備註和連結都會留著。
+- App 被系統關掉時，「入口保持」通知可以把入口救回來；你把那則通知滑掉就沒辦法了。
+- 看不到聊天紀錄，只看得到通知裡的文字；圖片只會顯示「傳送了圖片」。
+- 不能替你關掉 LINE 自己的鈴聲，要到 LINE 的設定裡關。
+- 沒有手錶 App；手錶收到的提醒如果支援通知按鈕，可以從那裡回覆。
+- 兩支手機不會即時同步，要用備份檔帶過去。
+- iPhone 不能用，因為 iOS 不讓 App 讀別的 App 的通知。
 
-## 開發
+## 🔐 隱私
+
+- 名稱、備註、訊息都只存在手機裡，沒有帳號，也沒有伺服器。
+- 只有「檢查更新」會連到 GitHub。
+- 不使用無障礙服務（Accessibility Service），不讀取 LINE 畫面，也不會登入你的 LINE。
+
+## 🛠 開發
 
 ```bash
-./gradlew test           # 單元測試（Parser、KeyUtil、UpdateManager）
+./gradlew test           # 全部自動測試（JVM 上執行，不需要手機）
 ./gradlew assembleDebug  # 建置 APK
 ```
 
-專案結構：
-
 ```
 app/src/main/java/com/kamaje122/kamaline/
-├── KamaLineApp.kt                 簡易 DI 容器
-├── service/LineListenerService.kt 通知監聽
-├── cache/ChatIntentCache.kt       記憶體入口快取
-├── data/                          Room（ChatEntity, ChatDao, AppDatabase, ChatRepository）＋ SettingsStore
-├── parser/LineNotificationParser.kt  純函式解析器
-├── update/UpdateManager.kt        程式內更新
-├── ui/                            MainActivity, OpenChatActivity, QuickReplyActivity, screens/, theme/
-└── util/                          KeyUtil, LinkBuilder, PermissionUtil
-docs/index.html                    GitHub Pages 轉址頁
+├── KamaLineApp.kt   共用物件
+├── service/         監聽 LINE 通知
+├── parser/          看懂通知內容、過濾來電與系統通知
+├── cache/           記憶體裡的入口
+├── data/            Room 資料庫、設定、分組排序、備份
+├── core/            回覆、範本、鈴聲、晨報、入口保持、上鎖、職業包
+├── widget/          桌面小工具、快速設定磚
+├── update/          App 內更新
+├── ui/              畫面
+└── util/            代號、連結、權限
+docs/                GitHub Pages 轉址頁
+更新說明.md           最上面一段會顯示在 App 的「有新版本」
 ```
 
-## Roadmap（第二階段）
+### 發佈
 
-- [ ] 把收到的訊息（誰、時間、內容）自動寫進 Notion 資料庫（Notion API ＋ 使用者自填 Integration Token）
-- [ ] 主畫面小工具（Widget）：常用聯絡人一鍵開啟
-- [ ] 匯出／匯入聯絡人連結清單（CSV）
+| 推到哪裡 | 結果 |
+|---|---|
+| `main` | 自動測試 → 建置 → 發佈正式版 `v1.0.<run_number>` |
+| `beta` | 同上，但標為測試版；App 要打開「也接收測試版」才看得到 |
+
+發佈前先改 `更新說明.md` 最上面一段。沒有改的話，會改用提交訊息。
+
+APK 用 repo 裡固定的 `app/km-debug.keystore` 簽章，每一版才能直接覆蓋更新。這把金鑰是公開的，只適合自己安裝使用；要上架 Google Play 請改用另外保管的正式金鑰。
+
+`docs/qrcode.js` 是 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT 授權）。

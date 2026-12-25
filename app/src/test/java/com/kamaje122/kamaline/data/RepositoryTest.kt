@@ -76,6 +76,8 @@ class RepositoryTest {
         assertEquals(1, repo.get(KeyUtil.keyOf("g"))!!.unread)
         val c = repo.recordNotification(p("g", "收到"), 200, MessageTraits(lowValue = true)).chat
         assertEquals("收到", c.lastPreview); assertEquals(1, c.unread); assertEquals(100, c.sortTime); assertEquals(2, c.todayCount)
+        repeat(5) { repo.recordNotification(p("奶奶", "傳送了圖片"), 10L + it) }
+        assertEquals("早安圖洗版只算一則", 1, repo.get(KeyUtil.keyOf("奶奶"))!!.unread)
         val old = repo.recordNotification(p("g", "更早的"), 50).chat
         assertEquals("收到", old.lastPreview)
     }

@@ -103,7 +103,7 @@ object JobPacks {
             listOf(f("本團", 0), f("司機與飯店", 3))) { it.copy(sort = Sort.DUE, urgentAlert = Alert.INSIST) },
         JobPack("警察", "勤務不留預覽、特殊震動、夜間紅光",
             listOf("{時間} 回報：[內容]", "{時間} 到達現場", "{時間} 狀況解除"), listOf("支援", "緊急"),
-            listOf(f("勤務", 1) { it.copy(alert = Alert.VIBRATE) }, f("轄區", 0), f("家人", 2))) {
+            listOf(f("勤務", 1) { it.copy(alert = Alert.VIBRATE, noPreview = true) }, f("轄區", 0), f("家人", 2))) {
             it.copy(theme = Theme.RED, storePreview = false, secureScreen = true)
         },
         JobPack("社工", "個案代號、不存預覽、危機字眼立刻提醒",

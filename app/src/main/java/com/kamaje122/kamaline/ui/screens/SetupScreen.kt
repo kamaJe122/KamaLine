@@ -134,9 +134,9 @@ private fun Step(n: Int, title: String, done: Boolean, content: @Composable () -
 
 /** 選職業，套用前先說明會改什麼。 */
 @Composable
-fun JobPicker(vm: MainViewModel) {
+fun JobPicker(vm: MainViewModel, expanded: Boolean = false) {
     val s = LocalKm.current; val ctx = LocalContext.current
-    var pick by remember { mutableStateOf<String?>(null) }; var all by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf<String?>(null) }; var all by remember { mutableStateOf(expanded) }
     val list = if (all) JobPacks.all else JobPacks.all.take(6)
     list.chunked(2).forEach { line ->
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

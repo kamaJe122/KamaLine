@@ -3,6 +3,8 @@ package com.kamaje122.kamaline.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kamaje122.kamaline.cache.ChatIntentCache
 import com.kamaje122.kamaline.core.Scheduler
 import com.kamaje122.kamaline.data.AppSettings
@@ -37,6 +39,10 @@ data class HomeState(
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
+    companion object {
+        fun factory(app: Application) = viewModelFactory { initializer { MainViewModel(app) } }
+    }
+
     private val km = app.km
     val settings: StateFlow<AppSettings> = km.settings.state
     val updateState = km.updater.state
@@ -72,7 +78,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun set(change: (AppSettings) -> AppSettings) {
+        val before = settings.value.theme
         km.settings.update(change)
+        if (settings.value.theme != before) km.applyNightMode()
         km.surfaces.refresh()
     }
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -88,7 +89,7 @@ fun SettingsScreen(vm: MainViewModel, section: String, go: (String) -> Unit, onB
         "privacy" -> Page("隱私與上鎖", onBack) { Privacy(vm, s) }
         "look" -> Page("外觀與操作", onBack) { Look(vm, s) }
         "desktop" -> Page("桌面與大按鈕", onBack) { Desktop(vm, s) }
-        "job" -> Page("職業設定", onBack) { Block("選一種，一次放好") { JobPicker(vm) } }
+        "job" -> Page("職業設定", onBack) { Block("選一種，一次放好") { JobPicker(vm, expanded = true) } }
         "update" -> Page("更新", onBack) { Update(vm, s) }
         "backup" -> Page("備份與換手機", onBack) { BackupSection(vm) }
         "advanced" -> Page("狀態與進階", onBack) { Advanced(vm, s) }
@@ -175,7 +176,8 @@ private fun Folders(vm: MainViewModel, s: AppSettings) {
         if (s.folders.isEmpty()) Text("還沒有分組。可以依班級、案子、品牌、危機程度來分。")
         s.folders.forEachIndexed { i, f ->
             ValueRow("📁 ${f.name}", "編輯", listOfNotNull(
-                if (f.start >= 0) "${minuteText(f.start)}–${minuteText(f.end)}" else null, if (f.soloInside) "時段內只看這組" else null, if (f.topInside) "排最前" else null,
+                if (f.days != 0) "一二三四五六日".filterIndexed { d, _ -> f.days and (1 shl d) != 0 }.let { "週$it" } else null,
+                if (f.start >= 0) "${minuteText(f.start)}–${minuteText(f.end)}" else null, if (f.noPreview) "不存訊息" else null, if (f.soloInside) "時段內只看這組" else null, if (f.topInside) "排最前" else null,
                 if (f.hideOutside) "時段外收起" else null, Alert.labels[f.alert].takeIf { f.alert != 0 }, if (f.endDate > 0) "到 ${java.time.Instant.ofEpochMilli(f.endDate).atZone(java.time.ZoneId.systemDefault()).toLocalDate()}" else null,
             ).joinToString("・")) { edit = i }
         }
@@ -184,7 +186,7 @@ private fun Folders(vm: MainViewModel, s: AppSettings) {
     Block("排序") {
         ChoiceRow("排列方式", Sort.labels.mapIndexed { i, l -> i to l }, s.sort, "選「自己排」後，主畫面會出現上移和下移") { v -> vm.set { it.copy(sort = v) } }
         SwitchRow("最近三位永遠在上面", "", s.recentThree) { v -> vm.set { it.copy(recentThree = v) } }
-        ChoiceRow("專注模式", listOf("" to "關閉") + s.folders.map { it.name to "只看「${it.name}」" }, s.focusFolder, "其他先收起來，緊急訊息仍會出現") { v -> vm.set { it.copy(focusFolder = v) } }
+        ChoiceRow("專注模式", listOf("" to "關閉") + s.folders.map { it.name to "只看「${it.name}」" }, s.focusFolder, "其他先收起來也不出聲，緊急訊息仍會出現") { v -> vm.set { it.copy(focusFolder = v) } }
     }
     Block("自動整理") {
         ChoiceRow("多久沒聯絡要標出來", listOf(0 to "不標", 3 to "3 天", 7 to "7 天", 14 to "14 天", 30 to "30 天", 90 to "90 天"), s.staleDays) { v -> vm.set { it.copy(staleDays = v) } }
@@ -208,13 +210,18 @@ private fun FolderEditor(vm: MainViewModel, s: AppSettings, index: Int, start: F
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(f.name, { f = f.copy(name = it.take(20)) }, Modifier.fillMaxWidth(), label = { Text("名稱") }, singleLine = true)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(gap()), verticalArrangement = Arrangement.spacedBy(gap())) { Swatches(f.color) { f = f.copy(color = it) } }
-                ChoiceRow("鈴聲", Alert.labels.mapIndexed { i, l -> i to l }, f.alert) { f = f.copy(alert = it) }
+                ChoiceRow("鈴聲", Alert.labels.mapIndexed { i, l -> i to l }, f.alert, "有設時段時，只在時段內出聲") { f = f.copy(alert = it) }
                 WindowRow("時段", f.start, f.end, "上班、交班、放學…", ctx) { a, b -> f = f.copy(start = a, end = b) }
-                SwitchRow(if (f.start >= 0) "時段內排到最前面" else "永遠排到最前面", "", f.topInside) { f = f.copy(topInside = it) }
-                if (f.start >= 0) {
+                Text("星期幾（都不選就是每天）", style = MaterialTheme.typography.bodySmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    "一二三四五六日".forEachIndexed { d, w -> FilterChip(f.days and (1 shl d) != 0, { f = f.copy(days = f.days xor (1 shl d)) }, { Text("$w") }) }
+                }
+                SwitchRow(if (f.hasWindow) "時段內排到最前面" else "永遠排到最前面", "", f.topInside) { f = f.copy(topInside = it) }
+                if (f.hasWindow) {
                     SwitchRow("時段內只看這一組", "其他先收起來", f.soloInside) { f = f.copy(soloInside = it) }
                     SwitchRow("時段外收起這一組", "有緊急關鍵字仍會出現", f.hideOutside) { f = f.copy(hideOutside = it) }
                 }
+                SwitchRow("整組不存訊息內容", "只留下時間", f.noPreview) { f = f.copy(noPreview = it) }
                 ValueRow("結束日期", if (f.endDate > 0) java.time.Instant.ofEpochMilli(f.endDate).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else "沒有", "過了這天，整組自動收起") { pickDate(ctx, f.endDate) { f = f.copy(endDate = it.ms()) } }
                 TextButton(onClick = { remove = true }) { Text("刪除這個分組", color = MaterialTheme.colorScheme.error) }
             }
@@ -260,7 +267,7 @@ private fun Alerts(vm: MainViewModel, s: AppSettings) {
             ValueRow(l, "更換") { runCatching { ctx.startActivity(Notifier.channelSettings(ctx, id)) } }
         }
         Text("覺得 LINE 和 KamaLine 重複響？到 LINE 的「設定 → 提醒」關掉 LINE 的聲音，就只會聽到你選的分組。", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
-        WindowRow("靜音時段", s.quietStart, s.quietEnd, "這段時間不出聲，緊急關鍵字除外", ctx) { a, b -> vm.set { it.copy(quietStart = a, quietEnd = b) } }
+        WindowRow("靜音時段", s.quietStart, s.quietEnd, "這段時間不出聲，緊急關鍵字除外", ctx, "關閉") { a, b -> vm.set { it.copy(quietStart = a, quietEnd = b) } }
     }
     Block("晨報") {
         ChoiceRow("整理昨晚訊息、待回覆、失效入口", listOf(0 to "關閉", 1 to "每天", 2 to "每週一"), s.dailyMode) { v -> vm.setSchedule { it.copy(dailyMode = v) } }

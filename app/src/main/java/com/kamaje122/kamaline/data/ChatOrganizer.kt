@@ -72,7 +72,7 @@ object ChatOrganizer {
             else -> {
                 if (c.urgent) return true
                 if (s.focusFolder.isNotEmpty()) return c.folder == s.focusFolder
-                val solo = s.folders.filter { it.soloInside && it.start >= 0 && inWindow(it, t) }
+                val solo = s.folders.filter { it.soloInside && it.hasWindow && inWindow(it, t) }
                 if (solo.isNotEmpty()) return solo.any { it.name == c.folder }
                 val rule = s.folder(c.folder) ?: return true
                 !(rule.hideOutside && !inWindow(rule, t))
@@ -99,7 +99,19 @@ object ChatOrganizer {
         return rows.sortedWith(compareBy<ChatRow> { rank(it) }.then(inner))
     }
 
-    fun inWindow(r: FolderRule, t: LocalDateTime): Boolean = inRange(r.start, r.end, t.hour * 60 + t.minute)
+    fun inWindow(r: FolderRule, t: LocalDateTime): Boolean {
+        val minute = t.hour * 60 + t.minute
+        // 跨午夜的時段，凌晨那一段算前一天的班
+        val day = if (r.start > r.end && r.end >= 0 && minute < r.end) t.minusDays(1) else t
+        return (r.days == 0 || r.days and (1 shl (day.dayOfWeek.value - 1)) != 0) && inRange(r.start, r.end, minute)
+    }
+
+    /** 專注模式或「時段內只看這一組」時，其他聊天室不出聲。 */
+    fun muted(c: ChatEntity, s: AppSettings, t: LocalDateTime): Boolean {
+        if (s.focusFolder.isNotEmpty()) return c.folder != s.focusFolder
+        val solo = s.folders.filter { it.soloInside && it.hasWindow && inWindow(it, t) }
+        return solo.isNotEmpty() && solo.none { it.name == c.folder }
+    }
 
     /** 支援跨午夜，例如 22:00 到 07:00。 */
     fun inRange(start: Int, end: Int, minute: Int): Boolean = when {

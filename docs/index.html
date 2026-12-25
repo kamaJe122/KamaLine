@@ -4,51 +4,84 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>KM KamaLine｜打開 LINE 聊天室</title>
 <style>
-  :root { --g:#06C755; --dk:#0B3D2E; }
+  :root { --g:#00873A; --bg:#F3FBF6; --card:#fff; --tx:#0B3D2E; --sub:#4d665b; --err:#B3261E; }
+  @media (prefers-color-scheme: dark) { :root { --g:#06C755; --bg:#101613; --card:#1b2420; --tx:#E8F5EE; --sub:#a9c0b5; --err:#FF8A80; } }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
-         font-family:-apple-system,"Noto Sans TC","PingFang TC",sans-serif; background:#F3FBF6; color:var(--dk); }
-  main { width:min(420px,92vw); text-align:center; padding:32px 20px; }
-  .bubble { width:88px; height:88px; margin:0 auto 20px; border-radius:28px; background:var(--g);
+         font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; background:var(--bg); color:var(--tx); }
+  main { width:min(460px,94vw); text-align:center; padding:28px 18px; }
+  .bubble { width:88px; height:88px; margin:0 auto 18px; border-radius:28px; background:#06C755;
             display:flex; align-items:center; justify-content:center; font-size:44px; }
-  h1 { font-size:22px; margin:0 0 8px; }
-  p { margin:6px 0; line-height:1.6; font-size:15px; }
-  .btn { display:block; margin:24px 0 12px; padding:18px; border-radius:16px; background:var(--g); color:#fff;
-         font-size:20px; font-weight:700; text-decoration:none; }
-  .btn2 { display:block; padding:12px; border-radius:12px; border:2px solid var(--g); color:var(--dk);
-          text-decoration:none; font-size:15px; }
-  .err { color:#C62828; }
-  small { display:block; margin-top:24px; color:#5f7a6d; font-size:12px; }
+  h1 { font-size:26px; margin:0 0 10px; line-height:1.4; }
+  p { margin:8px 0; line-height:1.7; font-size:18px; }
+  .btn { display:block; margin:20px 0 12px; padding:22px 16px; border-radius:20px; background:var(--g); color:#fff;
+         font-size:24px; font-weight:700; text-decoration:none; }
+  .btn2 { display:block; margin:12px 0; padding:16px; border-radius:16px; border:2px solid var(--g); color:var(--tx);
+          text-decoration:none; font-size:18px; }
+  @media (prefers-color-scheme: dark) { .btn { color:#00210e; } }
+  .qr { margin:18px auto; padding:14px; width:260px; background:#fff; border-radius:20px; }
+  .qr svg { display:block; width:100%; height:auto; }
+  .err { color:var(--err); }
+  small { display:block; margin-top:24px; color:var(--sub); font-size:14px; line-height:1.6; }
+  [hidden] { display:none !important; }
 </style>
 </head>
 <body>
 <main>
-  <div class="bubble">💬</div>
-  <h1 id="title">正在打開 LINE 聊天室…</h1>
-  <p id="msg">如果沒有自動跳轉，請按下面的大按鈕。</p>
-  <a id="open" class="btn" href="#">打開 LINE 聊天室</a>
-  <a id="intent" class="btn2" href="#">備用方式（Android Intent）</a>
-  <small>KM KamaLine 轉址頁 · 完全靜態，不收集任何資料<br>需要在 Android 手機安裝 KM KamaLine App</small>
+  <div class="bubble" id="pic" aria-hidden="true">💬</div>
+  <h1 id="title">打開 LINE 聊天室</h1>
+  <p id="msg"></p>
+  <div class="qr" id="qr" hidden></div>
+  <a id="open" class="btn" href="#" hidden>打開聊天室</a>
+  <a id="other" class="btn2" href="#" hidden>沒反應？試試另一種打開方式</a>
+  <a id="install" class="btn2" href="https://github.com/kamaJe122/KamaLine/releases/latest" hidden>還沒安裝 KamaLine？點這裡下載</a>
+  <small>KM KamaLine 轉址頁<br>這一頁不收集任何資料，聊天室代號也不會送到網站</small>
 </main>
+<script src="qrcode.js"></script>
 <script>
 (function () {
-  var c = new URLSearchParams(location.search).get("c") || "";
-  if (!/^[0-9a-f]{10}$/.test(c)) {
-    document.getElementById("title").textContent = "連結不完整";
-    document.getElementById("msg").innerHTML = '<span class="err">網址缺少正確的 c 參數，請回 App 重新複製連結。</span>';
-    document.getElementById("open").style.display = "none";
-    document.getElementById("intent").style.display = "none";
+  var $ = function (id) { return document.getElementById(id); };
+  function show(id) { $(id).hidden = false; }
+  function say(title, msg, pic) { $("title").textContent = title; $("msg").textContent = msg; if (pic) $("pic").textContent = pic; }
+
+  // 新連結把代號放在 # 後面；舊連結（?c=）照樣可以用
+  addEventListener("hashchange", function () { location.reload(); });
+  var h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  var reply = h.get("r") || "", code = (reply || h.get("c") || q.get("c") || "").toLowerCase(), text = (h.get("t") || "").slice(0, 500);
+  var here = location.origin + location.pathname;
+  var ua = navigator.userAgent, android = /Android/i.test(ua);
+  if (h.has("install")) {
+    say("這支手機還沒有 KamaLine", "先安裝，回來再點一次連結就可以了。", "📲"); show("install"); return;
+  }
+  if (!/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/.test(code)) {
+    say("連結不完整", "網址裡少了聊天室代號，請回 KamaLine 重新複製連結。", "🤔"); $("msg").className = "err"; return;
+  }
+  var part = (reply ? "reply" : "open") + "?c=" + code + (text ? "&t=" + encodeURIComponent(text) : "");
+  var link = here + "#" + (reply ? "r=" : "c=") + code + (text ? "&t=" + encodeURIComponent(text) : "");
+
+  if (!android) {
+    var ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    say(ios ? "iPhone 和 iPad 不能打開" : "請用手機打開", ios ? "KamaLine 只能在 Android 手機使用。用裝好 KamaLine 的 Android 手機掃下面的圖。" : "電腦不能直接打開聊天室。用裝好 KamaLine 的 Android 手機掃下面的圖。", "📱");
+    try {
+      var qr = qrcode(0, "M"); qr.addData(link); qr.make();
+      $("qr").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); show("qr");
+    } catch (e) { /* 產生不出來就只顯示文字 */ }
     return;
   }
-  var scheme = "kamaline://open?c=" + c;
-  var intent = "intent://open?c=" + c + "#Intent;scheme=kamaline;package=com.kamaje122.kamaline;end";
-  document.getElementById("open").href = scheme;
-  document.getElementById("intent").href = intent;
-  var isAndroidChrome = /Android/i.test(navigator.userAgent) && /Chrome/i.test(navigator.userAgent);
+  var scheme = "kamaline://" + part;
+  var intent = "intent://" + part + "#Intent;scheme=kamaline;package=com.kamaje122.kamaline;S.browser_fallback_url=" + encodeURIComponent(here + "#install") + ";end";
+  var chrome = /Chrome/i.test(ua);
+  say("正在打開聊天室…", "沒有自動打開的話，請按下面的大按鈕。");
+  $("open").textContent = reply ? "打開快速回覆" : "打開聊天室";
+  $("open").href = chrome ? intent : scheme; $("other").href = chrome ? scheme : intent;
+  show("open"); show("other"); show("install");
   // Chrome 對 intent:// 支援最好，其他瀏覽器用自訂協定
-  setTimeout(function () { location.href = isAndroidChrome ? intent : scheme; }, 50);
+  setTimeout(function () { location.href = chrome ? intent : scheme; }, 50);
+  setTimeout(function () { if (!document.hidden) say("還沒打開嗎？", "請按下面的大按鈕。第一次使用要先安裝 KamaLine。"); }, 4000);
 })();
 </script>
 </body>

@@ -32,7 +32,10 @@ class LineListenerService : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) = km.inbox.accept(sbn, live = true)
 
-    // onNotificationRemoved 刻意不覆寫：入口能用多久就用多久
+    /** 在 LINE 裡讀過、或從通知點進去之後，LINE 會收掉通知：紅點跟著清掉，但入口繼續留著。 */
+    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap?, reason: Int) {
+        if (reason == REASON_CLICK || reason == REASON_APP_CANCEL || reason == REASON_APP_CANCEL_ALL) km.inbox.read(sbn)
+    }
 
     companion object {
         private val _connected = MutableStateFlow(false)

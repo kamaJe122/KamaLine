@@ -76,17 +76,19 @@ object Notifier {
     )
 
     /** 這個聊天室要用哪種提醒：緊急關鍵字 > 聊天室自己的 > 分組的。 */
-    fun levelFor(chat: ChatEntity, urgentNow: Boolean, s: AppSettings): Int = when {
+    fun levelFor(chat: ChatEntity, urgentNow: Boolean, s: AppSettings, now: LocalDateTime = LocalDateTime.now()): Int = when {
         urgentNow && s.urgentAlert != Alert.NONE -> s.urgentAlert
+        ChatOrganizer.muted(chat, s, now) -> Alert.NONE
         chat.alert != Alert.NONE -> chat.alert
-        else -> s.folder(chat.folder)?.alert ?: Alert.NONE
+        // 分組有設時段時，只在時段內出聲
+        else -> s.folder(chat.folder)?.takeIf { ChatOrganizer.inWindow(it, now) }?.alert ?: Alert.NONE
     }
 
     private val live = ConcurrentHashMap.newKeySet<String>()
 
     fun onMessage(c: Context, chat: ChatEntity, urgentNow: Boolean, s: AppSettings, now: LocalDateTime = LocalDateTime.now()) {
         if (chat.archived && !urgentNow) return
-        val level = levelFor(chat, urgentNow, s)
+        val level = levelFor(chat, urgentNow, s, now)
         if (level == Alert.NONE || !allowed(c)) return
         val quiet = s.quietStart >= 0 && s.quietEnd >= 0 && ChatOrganizer.inRange(s.quietStart, s.quietEnd, now.hour * 60 + now.minute)
         val channel = when {

@@ -113,6 +113,8 @@ class ChatRepository(private val dao: ChatDao) {
             if (old.byName) (RANDOM_PREFIX + KeyUtil.randomCode()).also { link(it, key) } else ""
         }
         val fresh = postTime > old.lastSeenAt
+        // 連續好幾則一模一樣（例如一直傳早安圖）只算一則
+        val repeated = parsed.preview != null && parsed.preview == old.lastPreview && old.unread > 0
         val day = dayOf(postTime)
         val e = old.copy(
             displayName = if (fresh || old.displayName.isEmpty()) parsed.displayName else old.displayName,
@@ -122,7 +124,7 @@ class ChatRepository(private val dao: ChatDao) {
             entryBroken = if (hasEntry) false else old.entryBroken,
             entryAt = if (hasEntry) now else old.entryAt,
             lostNotified = if (hasEntry) false else old.lostNotified,
-            unread = if (fresh && !traits.lowValue) old.unread + 1 else old.unread,
+            unread = if (fresh && !traits.lowValue && !repeated) old.unread + 1 else old.unread,
             todayCount = if (!fresh) old.todayCount else if (old.todayDate == day) old.todayCount + 1 else 1,
             todayDate = if (fresh) day else old.todayDate,
             urgent = old.urgent || (fresh && traits.urgent),

@@ -22,14 +22,15 @@ class Inbox(private val app: KamaLineApp) {
         val identity: String, val avatar: Bitmap?, val live: Boolean,
     )
 
-    private val queue = Channel<Item>(Channel.UNLIMITED)
+    /** 排隊的工作：寫入一則訊息，或把某個聊天室標成已讀 */
+    private val queue = Channel<suspend () -> Unit>(Channel.UNLIMITED)
     /** 這次啟動後處理了幾則，給「電力與狀態」頁看 */
     @Volatile var handled = 0; private set
     @Volatile var skipped = 0; private set
 
     init {
         app.appScope.launch {
-            for (item in queue) runCatching { write(item) }.onFailure { Log.w(TAG, "寫入失敗", it) }
+            for (job in queue) runCatching { job() }.onFailure { Log.w(TAG, "寫入失敗", it) }
         }
     }
 
@@ -56,7 +57,7 @@ class Inbox(private val app: KamaLineApp) {
             byName = byName && identity.isEmpty() && s.sameNameWarn,
         )
         handled++
-        queue.trySend(
+        val item =
             Item(
                 parsed.copy(key = key), sbn.postTime,
                 MessageTraits(
@@ -66,11 +67,22 @@ class Inbox(private val app: KamaLineApp) {
                 ),
                 n.contentIntent != null, identity, avatar.takeIf { s.saveAvatars && !parsed.isGroup }, live,
             )
-        )
+        queue.trySend { write(item) }
+    }
+
+    /** LINE 收掉通知代表已經讀過。 */
+    fun read(sbn: StatusBarNotification) {
+        val n = sbn.notification ?: return
+        val parsed = LineNotificationParser.parse(sbn.packageName, n.flags, n.shortcutId, n.extras) ?: return
+        val identity = if (parsed.keySource == KeySource.SHORTCUT_ID) "" else Avatars.identityOf(n, Avatars.bitmapOf(app, n.getLargeIcon()), parsed.isGroup)
+        val key = app.repository.locate(parsed, identity)
+        queue.trySend { app.repository.markOpened(key); Notifier.cancel(app, key); app.surfaces.refresh() }
     }
 
     private suspend fun write(i: Item) {
-        val r = app.repository.recordNotification(i.chat, i.time, i.traits, i.hasEntry, i.identity)
+        val hide = app.settings.current.let { s -> s.folders.any { it.noPreview } && app.repository.get(i.chat.key)?.let { s.folder(it.folder)?.noPreview } == true }
+        val traits = if (hide) i.traits.copy(storePreview = false) else i.traits
+        val r = app.repository.recordNotification(i.chat, i.time, traits, i.hasEntry, i.identity)
         if (i.avatar != null && !r.chat.noPreview && r.isNew) Avatars.save(app, r.chat.key, i.avatar)
         if (r.chat.samePerson) ChatIntentCache.collapse(r.chat.key)
         if (i.live && r.isNew && !i.traits.lowValue) Notifier.onMessage(app, r.chat, i.traits.urgent, app.settings.current)

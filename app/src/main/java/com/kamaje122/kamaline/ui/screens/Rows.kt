@@ -67,7 +67,7 @@ fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() 
 fun Block(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.fillMaxWidth().padding(16.dp, 8.dp), content = content) }
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) { Column(Modifier.fillMaxWidth().padding(16.dp, 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content) }
     }
 }
 
@@ -136,7 +136,7 @@ fun LocalDateTime.ms(): Long = atZone(ZoneId.systemDefault()).toInstant().toEpoc
 
 /** 開始到結束的時段。 */
 @Composable
-fun WindowRow(title: String, start: Int, end: Int, hint: String, c: Context, onChange: (Int, Int) -> Unit) {
-    ValueRow(title, if (start < 0 || end < 0) "不限" else "${minuteText(start)}–${minuteText(end)}", hint) { pickTime(c, start) { a -> pickTime(c, if (end < 0) a else end) { b -> onChange(a, b) } } }
+fun WindowRow(title: String, start: Int, end: Int, hint: String, c: Context, none: String = "整天", onChange: (Int, Int) -> Unit) {
+    ValueRow(title, if (start < 0 || end < 0) none else "${minuteText(start)}–${minuteText(end)}", hint) { pickTime(c, start) { a -> pickTime(c, if (end < 0) a else end) { b -> onChange(a, b) } } }
     if (start >= 0) Row(horizontalArrangement = Arrangement.spacedBy(gap())) { TextButton(onClick = { onChange(-1, -1) }) { Text("清除時段") } }
 }

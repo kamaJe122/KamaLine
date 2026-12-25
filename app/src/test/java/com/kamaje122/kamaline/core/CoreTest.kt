@@ -68,6 +68,8 @@ class CoreTest {
         val s = AppSettings(folders = listOf(FolderRule("勤務", alert = Alert.VIBRATE)), urgentAlert = Alert.INSIST)
         assertEquals(Alert.VIBRATE, Notifier.levelFor(c, false, s)); assertEquals(Alert.INSIST, Notifier.levelFor(c, true, s))
         assertEquals(Alert.SPECIAL, Notifier.levelFor(c.copy(alert = Alert.SPECIAL), false, s)); assertEquals(Alert.NONE, Notifier.levelFor(c.copy(folder = ""), false, s))
+        val morning = AppSettings(folders = listOf(FolderRule("勤務", start = 240, end = 480, alert = Alert.NORMAL)))
+        assertEquals("清晨出聲", Alert.NORMAL, Notifier.levelFor(c, false, morning, now.withHour(5))); assertEquals("其他時間不出聲", Alert.NONE, Notifier.levelFor(c, false, morning, now.withHour(14)))
     }
 
     @Test fun `晨報時間`() {

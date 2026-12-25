@@ -22,7 +22,13 @@ data class FolderRule(
     val alert: Int = Alert.NONE,
     /** 整組自動收起的日期，0 = 沒有 */
     val endDate: Long = 0,
-)
+    /** 星期幾適用：第 0 位元是週一；0 = 每天 */
+    val days: Int = 0,
+    /** 整組不存訊息內容 */
+    val noPreview: Boolean = false,
+) {
+    val hasWindow: Boolean get() = start >= 0 || days != 0
+}
 
 /** 所有設定集中在這裡，設定頁一次列出。 */
 data class AppSettings(
@@ -107,7 +113,7 @@ data class AppSettings(
         put("sort", sort); put("recentThree", recentThree); put("focusFolder", focusFolder)
         put("folders", JSONArray(folders.map {
             JSONObject().put("name", it.name).put("color", it.color).put("start", it.start).put("end", it.end)
-                .put("hide", it.hideOutside).put("top", it.topInside).put("solo", it.soloInside).put("alert", it.alert).put("endDate", it.endDate)
+                .put("hide", it.hideOutside).put("top", it.topInside).put("solo", it.soloInside).put("alert", it.alert).put("endDate", it.endDate).put("days", it.days).put("noPreview", it.noPreview)
         }))
         put("staleDays", staleDays); put("autoArchiveDays", autoArchiveDays)
         put("urgentWords", JSONArray(urgentWords)); put("lowWords", JSONArray(lowWords))
@@ -147,7 +153,7 @@ data class AppSettings(
                     (0 until a.length()).map { a.getJSONObject(it) }.map {
                         FolderRule(
                             it.getString("name"), it.optInt("color"), it.optInt("start", -1), it.optInt("end", -1),
-                            it.optBoolean("hide"), it.optBoolean("top"), it.optBoolean("solo"), it.optInt("alert"), it.optLong("endDate"),
+                            it.optBoolean("hide"), it.optBoolean("top"), it.optBoolean("solo"), it.optInt("alert"), it.optLong("endDate"), it.optInt("days"), it.optBoolean("noPreview"),
                         )
                     }
                 } ?: emptyList(),

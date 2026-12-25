@@ -52,7 +52,7 @@ import java.time.LocalTime
 
 /** 大按鈕模式：畫面只有幾格大按鈕，給開車停等、廚房、平板工作台和長輩使用。 */
 class BigButtonActivity : ComponentActivity() {
-    private val vm: MainViewModel by viewModels()
+    private val vm: MainViewModel by viewModels { MainViewModel.factory(application) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
