@@ -57,7 +57,7 @@ object JobPacks {
         },
         JobPack("外送員", "臨時客人隔天自動刪，最近三位置頂",
             listOf("已到樓下", "約 [分鐘:5] 分鐘到", "放在門口了，謝謝"), listOf("取消", "地址錯"),
-            listOf(f("臨時客人", 3))) { it.copy(recentThree = true, fontScale = 1.3f, compact = false) },
+            listOf(f("臨時客人", 3) { it.copy(dropNextDay = true) })) { it.copy(recentThree = true, fontScale = 1.3f, compact = false) },
         JobPack("計程車司機", "四格大按鈕、念出訊息、分開鈴聲",
             listOf("我在 [出口:3] 號出口，車號 [車號]", "約 [分鐘:5] 分鐘到", "到了，請慢慢來"), listOf("取消", "機場"),
             listOf(f("派單", 3) { it.copy(alert = Alert.SPECIAL) }, f("家人", 1) { it.copy(alert = Alert.NORMAL) }, f("預約客人", 0))) {

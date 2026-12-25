@@ -177,7 +177,7 @@ private fun Folders(vm: MainViewModel, s: AppSettings) {
         s.folders.forEachIndexed { i, f ->
             ValueRow("📁 ${f.name}", "編輯", listOfNotNull(
                 if (f.days != 0) "一二三四五六日".filterIndexed { d, _ -> f.days and (1 shl d) != 0 }.let { "週$it" } else null,
-                if (f.start >= 0) "${minuteText(f.start)}–${minuteText(f.end)}" else null, if (f.noPreview) "不存訊息" else null, if (f.soloInside) "時段內只看這組" else null, if (f.topInside) "排最前" else null,
+                if (f.start >= 0) "${minuteText(f.start)}–${minuteText(f.end)}" else null, if (f.noPreview) "不存訊息" else null, if (f.dropNextDay) "隔天刪除" else null, if (f.soloInside) "時段內只看這組" else null, if (f.topInside) "排最前" else null,
                 if (f.hideOutside) "時段外收起" else null, Alert.labels[f.alert].takeIf { f.alert != 0 }, if (f.endDate > 0) "到 ${java.time.Instant.ofEpochMilli(f.endDate).atZone(java.time.ZoneId.systemDefault()).toLocalDate()}" else null,
             ).joinToString("・")) { edit = i }
         }
@@ -222,6 +222,7 @@ private fun FolderEditor(vm: MainViewModel, s: AppSettings, index: Int, start: F
                     SwitchRow("時段外收起這一組", "有緊急關鍵字仍會出現", f.hideOutside) { f = f.copy(hideOutside = it) }
                 }
                 SwitchRow("整組不存訊息內容", "只留下時間", f.noPreview) { f = f.copy(noPreview = it) }
+                SwitchRow("隔天自動刪除", "適合臨時客人；釘選的不會刪", f.dropNextDay) { f = f.copy(dropNextDay = it) }
                 ValueRow("結束日期", if (f.endDate > 0) java.time.Instant.ofEpochMilli(f.endDate).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else "沒有", "過了這天，整組自動收起") { pickDate(ctx, f.endDate) { f = f.copy(endDate = it.ms()) } }
                 TextButton(onClick = { remove = true }) { Text("刪除這個分組", color = MaterialTheme.colorScheme.error) }
             }
@@ -377,11 +378,16 @@ private val ZONES = listOf(
 private fun Desktop(vm: MainViewModel, s: AppSettings) {
     val ctx = LocalContext.current; val chats by vm.chats.collectAsStateWithLifecycle()
     val people = chats.filter { !it.archived }.map { it.key to ctx.km.nameOf(it, s) }
+    var tileText by remember { mutableStateOf(false) }
     Block("桌面") {
         KmButton("加入小工具", { if (!ChatWidget.requestPin(ctx)) Toast.makeText(ctx.applicationContext, "請長按桌面空白處 → 小工具 → KM KamaLine", Toast.LENGTH_LONG).show() }, Modifier.fillMaxWidth(), icon = "🧩", tone = Tone.FILLED)
         Text("可以放釘選的人、某個分組、今天的預約，或只放一個大按鈕。放好後可以拉大縮小。", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
         SwitchRow("長按圖示列出聊天室", "設了密碼時會自動停用", s.launcherShortcuts) { v -> vm.set { it.copy(launcherShortcuts = v) } }
         ChoiceRow("快速設定磚要開誰", listOf("" to "大按鈕模式") + people, s.tileKey, "下拉通知欄 → 編輯 → 加入「KM 直達」") { v -> vm.set { it.copy(tileKey = v) } }
+        if (s.tileKey.isNotEmpty()) {
+            ValueRow("按磚塊直接送出", s.tileText.ifEmpty { "關閉" }, "不出聲的快速回報：按一下就送出這句話，不會打開畫面") { tileText = true }
+            if (tileText) TextDialog("按磚塊要送出什麼？", s.tileText, "例如：{時間} 回報平安", { tileText = false }, allowEmpty = true, note = "留空白就是打開聊天室") { t -> vm.set { it.copy(tileText = t) }; tileText = false }
+        }
     }
     Block("大按鈕模式") {
         ChoiceRow("放誰", listOf("" to "釘選的聊天室", WidgetSource.RECENT to "最新訊息", WidgetSource.TODAY to "今天的預約") + s.folders.map { "f:${it.name}" to "分組：${it.name}" }, s.bigSource) { v -> vm.set { it.copy(bigSource = v) } }

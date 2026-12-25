@@ -127,9 +127,10 @@ object ChatOrganizer {
         val archive = mutableListOf<String>(); val delete = mutableListOf<String>()
         for (c in chats) {
             val idle = now - c.lastSeenAt
-            val end = s.folder(c.folder)?.endDate ?: 0
+            val rule = s.folder(c.folder); val end = rule?.endDate ?: 0
             when {
                 c.expire == Expire.DELETE && now > (if (c.dueAt > 0) c.dueAt else c.lastSeenAt) + DAY -> delete += c.key
+                rule?.dropNextDay == true && !c.pinned && now > maxOf(c.dueAt, c.lastSeenAt) + DAY -> delete += c.key
                 s.deleteDays > 0 && !c.pinned && idle > s.deleteDays * DAY -> delete += c.key
                 c.archived -> Unit
                 c.expire == Expire.ARCHIVE && c.dueAt > 0 && now > c.dueAt + DAY -> archive += c.key

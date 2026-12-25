@@ -26,6 +26,8 @@ data class FolderRule(
     val days: Int = 0,
     /** 整組不存訊息內容 */
     val noPreview: Boolean = false,
+    /** 隔天沒有新訊息就整筆刪除（臨時客人） */
+    val dropNextDay: Boolean = false,
 ) {
     val hasWindow: Boolean get() = start >= 0 || days != 0
 }
@@ -86,6 +88,8 @@ data class AppSettings(
     // 桌面
     val launcherShortcuts: Boolean = true,
     val tileKey: String = "",
+    /** 按快速設定磚直接送出的話；空白 = 打開聊天室 */
+    val tileText: String = "",
     val bigSource: String = "",
     val bigCount: Int = 4,
     val bigKeepOn: Boolean = true,
@@ -113,7 +117,7 @@ data class AppSettings(
         put("sort", sort); put("recentThree", recentThree); put("focusFolder", focusFolder)
         put("folders", JSONArray(folders.map {
             JSONObject().put("name", it.name).put("color", it.color).put("start", it.start).put("end", it.end)
-                .put("hide", it.hideOutside).put("top", it.topInside).put("solo", it.soloInside).put("alert", it.alert).put("endDate", it.endDate).put("days", it.days).put("noPreview", it.noPreview)
+                .put("hide", it.hideOutside).put("top", it.topInside).put("solo", it.soloInside).put("alert", it.alert).put("endDate", it.endDate).put("days", it.days).put("noPreview", it.noPreview).put("drop", it.dropNextDay)
         }))
         put("staleDays", staleDays); put("autoArchiveDays", autoArchiveDays)
         put("urgentWords", JSONArray(urgentWords)); put("lowWords", JSONArray(lowWords))
@@ -123,7 +127,7 @@ data class AppSettings(
         put("pinHash", pinHash); put("biometric", biometric); put("lockAfterSec", lockAfterSec); put("wipeAfterFails", wipeAfterFails)
         put("secureScreen", secureScreen); put("hidePreview", hidePreview); put("anonymous", anonymous)
         put("clearPreviewDays", clearPreviewDays); put("deleteDays", deleteDays)
-        put("tileKey", tileKey); put("bigSource", bigSource); put("bigCount", bigCount); put("bigKeepOn", bigKeepOn)
+        put("tileKey", tileKey); put("tileText", tileText); put("bigSource", bigSource); put("bigCount", bigCount); put("bigKeepOn", bigKeepOn)
         put("autoCheckUpdate", autoCheckUpdate); put("betaUpdates", betaUpdates)
         put("automation", automation); put("automationToken", automationToken); put("setupDone", setupDone); put("job", job)
     }
@@ -153,7 +157,7 @@ data class AppSettings(
                     (0 until a.length()).map { a.getJSONObject(it) }.map {
                         FolderRule(
                             it.getString("name"), it.optInt("color"), it.optInt("start", -1), it.optInt("end", -1),
-                            it.optBoolean("hide"), it.optBoolean("top"), it.optBoolean("solo"), it.optInt("alert"), it.optLong("endDate"), it.optInt("days"), it.optBoolean("noPreview"),
+                            it.optBoolean("hide"), it.optBoolean("top"), it.optBoolean("solo"), it.optInt("alert"), it.optLong("endDate"), it.optInt("days"), it.optBoolean("noPreview"), it.optBoolean("drop"),
                         )
                     }
                 } ?: emptyList(),
@@ -166,7 +170,7 @@ data class AppSettings(
                 lockAfterSec = o.optInt("lockAfterSec", d.lockAfterSec), wipeAfterFails = o.optInt("wipeAfterFails"),
                 secureScreen = o.optBoolean("secureScreen"), hidePreview = o.optBoolean("hidePreview"), anonymous = o.optBoolean("anonymous"),
                 clearPreviewDays = o.optInt("clearPreviewDays"), deleteDays = o.optInt("deleteDays"),
-                tileKey = o.optString("tileKey"), bigSource = o.optString("bigSource"), bigCount = o.optInt("bigCount", d.bigCount),
+                tileKey = o.optString("tileKey"), tileText = o.optString("tileText"), bigSource = o.optString("bigSource"), bigCount = o.optInt("bigCount", d.bigCount),
                 bigKeepOn = o.optBoolean("bigKeepOn", d.bigKeepOn),
                 autoCheckUpdate = o.optBoolean("autoCheckUpdate", d.autoCheckUpdate), betaUpdates = o.optBoolean("betaUpdates"),
                 automation = o.optBoolean("automation"), automationToken = o.optString("automationToken"),

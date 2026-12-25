@@ -27,7 +27,7 @@ class QuickSendReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        internal fun sendAsync(context: Context, key: String, template: String, done: PendingResult?) {
+        internal fun sendAsync(context: Context, key: String, template: String, done: PendingResult? = null) {
             val app = context.km
             app.appScope.launch {
                 try {

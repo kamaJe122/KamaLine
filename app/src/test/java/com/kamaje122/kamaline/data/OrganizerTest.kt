@@ -47,6 +47,14 @@ class OrganizerTest {
         assertTrue(ChatOrganizer.muted(c("別人"), s, wed)); assertFalse(ChatOrganizer.muted(c("客人") { it.copy(folder = "下一位") }, s, wed)); assertFalse(ChatOrganizer.muted(c("x"), AppSettings(), wed))
     }
 
+    @Test fun 臨時客人分組隔天自動刪除() {
+        val s = AppSettings(folders = listOf(FolderRule("臨時客人", dropNextDay = true))); val now = 10 * ChatOrganizer.DAY
+        fun g(n: String, seen: Long, pin: Boolean = false, folder: String = "臨時客人", due: Long = 0) = c(n) { it.copy(folder = folder, lastSeenAt = seen, pinned = pin, dueAt = due) }
+        val old = now - 2 * ChatOrganizer.DAY
+        val h = ChatOrganizer.housekeeping(listOf(g("昨天的", old), g("剛剛的", now - 1000), g("釘選的", old, pin = true), g("別組的", old, folder = "家人"), g("明天才到", old, due = now + 1000)), s, now)
+        assertEquals(listOf(c("昨天的").key), h.delete)
+    }
+
     @Test fun 跨午夜時段() {
         assertTrue(ChatOrganizer.inRange(1320, 420, 1400)); assertTrue(ChatOrganizer.inRange(1320, 420, 60)); assertFalse(ChatOrganizer.inRange(1320, 420, 600))
     }
