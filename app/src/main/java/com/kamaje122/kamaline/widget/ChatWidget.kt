@@ -20,6 +20,8 @@ import com.kamaje122.kamaline.data.Sort
 import com.kamaje122.kamaline.km
 import com.kamaje122.kamaline.ui.common.timeText
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * 小工具要放哪些聊天室：
@@ -69,7 +71,11 @@ class ChatWidget : AppWidgetProvider() {
         fun quick(c: Context, id: Int) = prefs(c).getString("q$id", "").orEmpty()
         fun save(c: Context, id: Int, source: String, quick: String) = prefs(c).edit().putString("s$id", source).putString("q$id", quick).commit()
 
-        suspend fun render(c: Context, mgr: AppWidgetManager, id: Int) {
+        /** 新訊息、改尺寸、改設定可能同時要求重畫；一次畫一個，最後留下的一定是最新的。 */
+        private val drawing = Mutex()
+        suspend fun render(c: Context, mgr: AppWidgetManager, id: Int) = drawing.withLock { draw(c, mgr, id) }
+
+        private suspend fun draw(c: Context, mgr: AppWidgetManager, id: Int) {
             val app = c.km; val s = app.settings.current
             val o = mgr.getAppWidgetOptions(id)
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250); val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 180)
