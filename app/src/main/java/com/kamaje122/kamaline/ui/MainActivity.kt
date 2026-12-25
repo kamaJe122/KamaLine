@@ -52,11 +52,15 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         val go: (String) -> Unit = { stack = stack + it }
-                        val back: () -> Unit = { stack = stack.dropLast(1).ifEmpty { listOf("home") } }
+                        val back: () -> Unit = {
+                            // 教學看過就好，不管用哪一種方式離開，下次都不再自動跳出來
+                            if (stack.last() == "setup") vm.set { it.copy(setupDone = true) }
+                            stack = stack.dropLast(1).ifEmpty { listOf("home") }
+                        }
                         BackHandler(enabled = stack.size > 1, onBack = back)
                         val page = stack.last()
                         when {
-                            page == "setup" -> SetupScreen(vm, onDone = { vm.set { it.copy(setupDone = true) }; back() })
+                            page == "setup" -> SetupScreen(vm, onDone = back)
                             page.startsWith("settings") -> SettingsScreen(vm, page.substringAfter('/', ""), go, back)
                             page.startsWith("edit/") -> EditScreen(vm, page.substringAfter('/'), back)
                             page == "broadcast" -> BroadcastScreen(vm, back)

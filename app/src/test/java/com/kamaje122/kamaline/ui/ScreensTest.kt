@@ -115,6 +115,16 @@ class ScreensTest {
         compose.onNodeWithText("③ 回來再按", substring = true).performScrollTo().assertIsDisplayed(); shot("setup-grey")
     }
 
+    @Test fun 用返回鍵離開教學後不再跳出來() {
+        set { it.copy(setupDone = false) }
+        compose.activityRule.scenario.onActivity { a ->
+            MainActivity::class.java.getDeclaredMethod("onNewIntent", android.content.Intent::class.java).apply { isAccessible = true }
+                .invoke(a, android.content.Intent(a.intent).putExtra(MainActivity.EXTRA_FILTER, "setup"))
+        }
+        wait("設定教學"); back(); wait("媽媽")
+        assertTrue(app.settings.current.setupDone)
+    }
+
     @Test fun 編輯資料會存檔() {
         openMore("王先生"); shot("sheet"); compose.onNodeWithText("✏️ 編輯資料").performClick(); wait("我取的名稱"); shot("edit")
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("王先生（買方）"); compose.onAllNodes(hasSetTextAction())[1].performTextInput("怕吵")
