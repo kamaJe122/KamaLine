@@ -56,6 +56,8 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // 測試分兩組同時跑，彼此不共用資料
+        unitTests.all { it.maxParallelForks = 2 }
     }
 }
 
@@ -76,10 +78,14 @@ dependencies {
     implementation(libs.androidx.compose.material.icons)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    implementation(libs.zxing.core)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)

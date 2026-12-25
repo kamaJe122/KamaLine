@@ -2,4 +2,8 @@
 <resources>
     <color name="km_green">#06C755</color>
     <color name="km_dark">#0B3D2E</color>
+    <color name="window_bg">#FFFBFE</color>
+    <color name="widget_bg">#F2FFFFFF</color>
+    <color name="widget_text">#1B1B1F</color>
+    <color name="widget_sub">#5F6368</color>
 </resources>

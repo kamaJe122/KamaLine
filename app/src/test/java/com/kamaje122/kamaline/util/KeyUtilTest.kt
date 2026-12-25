@@ -28,7 +28,7 @@ class KeyUtilTest {
         assertFalse(KeyUtil.isValidKey(null))
         assertFalse(KeyUtil.isValidKey(""))
         assertFalse(KeyUtil.isValidKey("A9993E3647"))
-        assertFalse(KeyUtil.isValidKey("a9993e364"))
+        assertFalse(KeyUtil.isValidKey("ab")); assertFalse(KeyUtil.isValidKey("-abc")); assertTrue("自訂代號", KeyUtil.isValidKey("brand-a"))
         assertFalse(KeyUtil.isValidKey("a9993e3647'"))
         assertTrue(KeyUtil.isValidKey("a9993e3647"))
     }
@@ -36,6 +36,6 @@ class KeyUtilTest {
     @Test fun `連結格式`() {
         assertEquals("kamaline://open?c=a9993e3647", LinkBuilder.openLink("a9993e3647"))
         assertEquals("kamaline://reply?c=a9993e3647", LinkBuilder.replyLink("a9993e3647"))
-        assertEquals("https://kamaje122.github.io/KamaLine/?c=a9993e3647", LinkBuilder.webLink("a9993e3647"))
+        assertEquals("https://kamaje122.github.io/KamaLine/#c=a9993e3647", LinkBuilder.webLink("a9993e3647"))
     }
 }
