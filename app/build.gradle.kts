@@ -56,6 +56,8 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // 測試分兩組同時跑，彼此不共用資料
+        unitTests.all { it.maxParallelForks = 2 }
     }
 }
 

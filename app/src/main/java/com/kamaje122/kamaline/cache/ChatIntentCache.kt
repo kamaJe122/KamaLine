@@ -50,13 +50,14 @@ object ChatIntentCache {
 
     /** 開機後從 EntryKeeper 還原；已經有新的就不動。 */
     @Synchronized
-    fun restore(key: String, chat: CachedChat) {
-        if (map[key].isNullOrEmpty()) { map[key] = listOf(chat); publish() }
+    fun restore(saved: Map<String, List<CachedChat>>) {
+        saved.forEach { (k, l) -> if (map[k].isNullOrEmpty() && l.isNotEmpty()) map[k] = l }
+        publish()
     }
 
     @Synchronized fun get(key: String): CachedChat? = map[key]?.firstOrNull { it.contentIntent != null } ?: map[key]?.firstOrNull()
     @Synchronized fun candidates(key: String): List<CachedChat> = map[key].orEmpty().filter { it.contentIntent != null }
-    @Synchronized fun snapshot(): Map<String, CachedChat> = map.mapNotNull { (k, _) -> get(k)?.let { k to it } }.toMap()
+    @Synchronized fun snapshot(): Map<String, List<CachedChat>> = map.mapValues { (_, l) -> l.filter { it.contentIntent != null } }.filterValues { it.isNotEmpty() }
 
     @Synchronized fun remove(key: String) { map.remove(key); publish() }
     @Synchronized fun remove(key: String, one: CachedChat) {

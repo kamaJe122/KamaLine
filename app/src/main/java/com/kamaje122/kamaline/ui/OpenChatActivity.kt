@@ -47,11 +47,13 @@ import com.kamaje122.kamaline.data.ChatEntity
 import com.kamaje122.kamaline.km
 import com.kamaje122.kamaline.service.LineListenerService
 import com.kamaje122.kamaline.ui.common.Avatar
+import com.kamaje122.kamaline.ui.common.LockGate
 import com.kamaje122.kamaline.ui.common.agoText
 import com.kamaje122.kamaline.ui.common.dueText
 import com.kamaje122.kamaline.ui.theme.KamaLineTheme
 import com.kamaje122.kamaline.util.LinkBuilder
 import com.kamaje122.kamaline.util.PermissionUtil
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -86,12 +88,17 @@ class OpenChatActivity : ComponentActivity() {
         }
         // 資料庫只查一筆，幾毫秒內完成；先知道是誰，才能判斷要不要確認
         chat = runBlocking { km.repository.get(key) }
+        if (ChatIntentCache.candidates(key).isEmpty() && !LineListenerService.connected.value && PermissionUtil.hasNotificationAccess(this)) waitForEntry()
+        else decide()
+    }
+
+    /** 唯一決定「直接開、先問、還是不能開」的地方。 */
+    private fun decide() {
         val s = km.settings.current
         val options = ChatIntentCache.candidates(key)
         when {
-            options.isEmpty() && !LineListenerService.connected.value && PermissionUtil.hasNotificationAccess(this) -> waitForEntry()
             options.isEmpty() -> show(Step.Failed)
-            s.sameNameWarn && chat?.needsChoice == true -> show(Step.Choose(options))
+            s.sameNameWarn && (chat?.needsChoice == true || options.size > 1 && chat?.samePerson != true) -> show(Step.Choose(options))
             s.confirmOpen || chat?.confirmOpen == true -> show(Step.Confirm)
             else -> launchChat()
         }
@@ -106,16 +113,16 @@ class OpenChatActivity : ComponentActivity() {
         show(Step.Waiting)
         lifecycleScope.launch {
             withTimeoutOrNull(3_500) { ChatIntentCache.availableKeys.first { key in it } }
-            if (ChatIntentCache.candidates(key).isNotEmpty()) {
-                if (km.settings.current.confirmOpen || chat?.confirmOpen == true) step = Step.Confirm else launchChat()
-            } else step = Step.Failed
+            // 等待期間資料可能更新了（例如發現同名），重新讀一次再決定
+            delay(200); chat = km.repository.get(key)
+            decide()
         }
     }
 
     private fun show(next: Step) {
         val first = step == null
         step = next
-        if (first) setContent { KamaLineTheme { Sheet() } }
+        if (first) setContent { KamaLineTheme { LockGate { Sheet() } } }
     }
 
     @Composable

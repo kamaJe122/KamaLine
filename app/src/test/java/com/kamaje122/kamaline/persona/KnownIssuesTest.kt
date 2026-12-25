@@ -113,6 +113,39 @@ class KnownIssuesTest {
         assertTrue("要留在 KamaLine 詢問", !act.get().isFinishing)
     }
 
+    @Test fun 被系統關掉再恢復後同名仍要先選() {
+        shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        post(Msg("外送客人", "我在樓下", room = "a"), 1); post(Msg("外送客人", "多久會到", room = "b"), 2); post(Msg("媽媽", "吃飽沒", "m"), 3); Thread.sleep(200)
+        val keeper = com.kamaje122.kamaline.core.EntryKeeper
+        keeper.save(app); ChatIntentCache.clear(); assertEquals(3, keeper.restore(app))
+        assertEquals(listOf("多久會到", "我在樓下"), ChatIntentCache.candidates(chat("外送客人").key).map { it.preview })
+        assertEquals("只有同名的才需要留訊息", null, ChatIntentCache.get(KeyUtil.keyOf("m"))!!.preview)
+        open("kamaline://open?c=${chat("外送客人").key}"); assertEquals(null, started())
+        open("kamaline://open?c=${KeyUtil.keyOf("m")}"); assertEquals("m", started().getStringExtra("room"))
+    }
+
+    @Test fun 剛開機等入口時同名也要先選() {
+        android.provider.Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", com.kamaje122.kamaline.util.PermissionUtil.listenerComponent(app).flattenToString())
+        post(Msg("外送客人", "我在樓下", room = "a"), 1); post(Msg("外送客人", "多久會到", room = "b"), 2); Thread.sleep(200)
+        val key = chat("外送客人").key; ChatIntentCache.clear(); compose.mainClock.autoAdvance = false // 等待的轉圈動畫不會停，改成手動往前
+        val act = open("kamaline://open?c=$key").start().resume().visible(); val main = shadowOf(android.os.Looper.getMainLooper())
+        post(Msg("外送客人", "我在樓下", room = "a"), 3); post(Msg("外送客人", "多久會到", room = "b"), 4)
+        repeat(10) { main.idleFor(java.time.Duration.ofMillis(100)); compose.mainClock.advanceTimeByFrame(); Thread.sleep(20) }
+        assertEquals("不能直接打開", null, started()); assertTrue(!act.get().isFinishing)
+        compose.onNodeWithText("個人都叫「外送客人」", substring = true).assertIsDisplayed()
+    }
+
+    @Test fun 上鎖時點連結不會露出名字() {
+        post(Msg("當事人甲", "開庭改期", "x"), 1); Thread.sleep(200); ChatIntentCache.clear()
+        com.kamaje122.kamaline.core.AppLock.unlocked.value = false
+        app.settings.update { it.copy(pinHash = com.kamaje122.kamaline.core.AppLock.hash("2580")) }
+        try {
+            open("kamaline://open?c=${KeyUtil.keyOf("x")}").start().resume().visible(); compose.waitForIdle()
+            compose.onNodeWithText("已上鎖", substring = true).assertIsDisplayed()
+            compose.onNodeWithText("當事人甲", substring = true).assertDoesNotExist()
+        } finally { app.settings.update { it.copy(pinHash = "") } }
+    }
+
     @Test fun 同名的兩個人不會直接打開() {
         post(Msg("外送客人", "我在樓下", room = "a"), 1); post(Msg("外送客人", "多久會到", room = "b"), 2); Thread.sleep(200)
         val c = chat("外送客人")

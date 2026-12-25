@@ -38,17 +38,20 @@ object EntryKeeper {
         val nm = NotificationManagerCompat.from(c)
         if (!c.km.settings.current.keepEntries) { nm.cancel(Notifier.ID_KEEP); return }
         if (!Notifier.allowed(c)) return
-        val entries = ChatIntentCache.snapshot().filterValues { it.contentIntent != null }.entries
-            .sortedByDescending { it.value.updatedAt }.take(MAX)
-        if (entries.isEmpty()) { nm.cancel(Notifier.ID_KEEP); return }
-        val list = ArrayList<Bundle>(entries.map { (k, v) ->
-            Bundle().apply {
-                putString("k", k); putParcelable("c", v.contentIntent); putParcelable("r", v.replyIntent)
-                putParcelableArray("i", v.replyInputs.toTypedArray()); putLong("t", v.updatedAt)
+        val chats = ChatIntentCache.snapshot().entries.sortedByDescending { (_, l) -> l.first().updatedAt }
+        if (chats.isEmpty()) { nm.cancel(Notifier.ID_KEEP); return }
+        val list = ArrayList<Bundle>(chats.flatMap { (k, l) ->
+            l.map { v ->
+                Bundle().apply {
+                    putString("k", k); putParcelable("c", v.contentIntent); putParcelable("r", v.replyIntent)
+                    putParcelableArray("i", v.replyInputs.toTypedArray()); putLong("t", v.updatedAt); putString("s", v.slot)
+                    // 同名的要靠訊息內容分辨，才需要一起留著；其他的不放，避免多存一份
+                    if (l.size > 1) putString("p", v.preview)
+                }
             }
-        })
+        }.take(MAX))
         val n = NotificationCompat.Builder(c, Notifier.CH_KEEP).setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("記住 ${entries.size} 個聊天室入口").setContentText("點這裡回到 KamaLine")
+            .setContentTitle("記住 ${chats.size} 個聊天室入口").setContentText("點這裡回到 KamaLine")
             .setContentIntent(Notifier.homeIntent(c)).setOngoing(true).setSilent(true).setShowWhen(false)
             .setLocalOnly(true).addExtras(Bundle().apply { putParcelableArrayList(EXTRA, list) }).build()
         runCatching { nm.notify(Notifier.ID_KEEP, n) }.onFailure { Log.w("KamaLine", "入口保持失敗", it) }
@@ -60,17 +63,14 @@ object EntryKeeper {
         val n = c.getSystemService(NotificationManager::class.java).activeNotifications
             .firstOrNull { it.id == Notifier.ID_KEEP && it.tag == null }?.notification ?: return 0
         val list = n.extras.getParcelableArrayList<Bundle>(EXTRA) ?: return 0
-        list.forEach { b ->
-            ChatIntentCache.restore(
-                b.getString("k")!!,
-                CachedChat(
-                    contentIntent = b.getParcelable<Parcelable>("c") as? PendingIntent,
-                    replyIntent = b.getParcelable<Parcelable>("r") as? PendingIntent,
-                    replyInputs = b.getParcelableArray("i")?.filterIsInstance<RemoteInput>().orEmpty(),
-                    updatedAt = b.getLong("t"),
-                )
+        ChatIntentCache.restore(list.groupBy({ it.getString("k")!! }) { b ->
+            CachedChat(
+                contentIntent = b.getParcelable<Parcelable>("c") as? PendingIntent,
+                replyIntent = b.getParcelable<Parcelable>("r") as? PendingIntent,
+                replyInputs = b.getParcelableArray("i")?.filterIsInstance<RemoteInput>().orEmpty(),
+                updatedAt = b.getLong("t"), slot = b.getString("s").orEmpty(), preview = b.getString("p"),
             )
-        }
+        })
         list.size
     }.getOrDefault(0)
 }
