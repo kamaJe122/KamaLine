@@ -43,7 +43,9 @@ fun BroadcastScreen(vm: MainViewModel, onBack: () -> Unit) {
     val results = remember { mutableStateMapOf<String, String>() }
     val voice = rememberVoiceInput { text += it }
     fun canReply(k: String) = k in keys && ChatIntentCache.get(k)?.replyIntent != null
-    val ready = chats.filter { canReply(it.key) && results[it.key] != OK }
+    // 同名的分不出是哪一位，不能一次傳送，要個別回覆
+    fun unsure(c: com.kamaje122.kamaline.data.ChatEntity) = c.needsChoice && ChatIntentCache.candidates(c.key).size > 1
+    val ready = chats.filter { canReply(it.key) && !unsure(it) && results[it.key] != OK }
 
     Page("一次傳送", onBack) {
         Block("要傳什麼") {
@@ -58,7 +60,7 @@ fun BroadcastScreen(vm: MainViewModel, onBack: () -> Unit) {
                 val r = results[c.key]
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(ctx.km.nameOf(c, s), Modifier.weight(1f))
-                    Text(when { r == OK -> "✅ 已送出"; r != null -> "⚠️ $r"; canReply(c.key) -> "🟢"; else -> "🔴 要等對方傳訊息" }, color = if (r != null && r != OK) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                    Text(when { r == OK -> "✅ 已送出"; r != null -> "⚠️ $r"; unsure(c) -> "🟡 同名，請個別回覆"; canReply(c.key) -> "🟢"; else -> "🔴 要等對方傳訊息" }, color = if (r != null && r != OK) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                 }
             }
         }

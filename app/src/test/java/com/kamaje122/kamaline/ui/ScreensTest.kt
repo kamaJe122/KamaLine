@@ -136,12 +136,12 @@ class ScreensTest {
         long("媽媽"); wait("已選 1 個"); shot("select")
         compose.onNodeWithText("全選").performClick(); wait("已選 5 個"); compose.onNodeWithText("📣 一次傳送").performClick(); wait("傳給 5 個聊天室")
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("{稱呼}您好"); shot("broadcast")
-        compose.onNodeWithText("送給 5 個聊天室").performScrollTo().performClick(); compose.onNodeWithText("全部送出").performClick(); compose.waitForIdle()
+        assertTrue("送出前就要標明", compose.onAllNodesWithText("同名，請個別回覆", substring = true).fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("送給 4 個聊天室").performScrollTo().performClick(); compose.onNodeWithText("全部送出").performClick(); compose.waitForIdle()
         val sent = org.robolectric.Shadows.shadowOf(app).broadcastIntents.filter { it.action == FakeLine.REPLY }
             .associate { it.getStringExtra("room") to android.app.RemoteInput.getResultsFromIntent(it)?.getCharSequence("k")?.toString() }
         assertEquals("媽媽您好", sent["mom"]); assertEquals("倉庫出貨群您好", sent["wh"])
         assertTrue("同名的不能亂送", "a" !in sent && "b" !in sent)
-        assertTrue(compose.onAllNodesWithText("同名", substring = true).fetchSemanticsNodes().isNotEmpty())
     }
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.performSemantics() { fetchSemanticsNode().config[SemanticsActions.OnLongClick].action!!.invoke(); compose.waitForIdle() }
 
