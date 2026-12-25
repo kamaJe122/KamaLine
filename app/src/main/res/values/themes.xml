@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.KamaLine" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.KamaLine" parent="KmBase">
+        <item name="android:windowBackground">@color/window_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
-    <!-- 透明、無畫面的跳板 -->
+    <style name="KmBase" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- 透明的跳板：有入口時看不到畫面，需要詢問時才出現小視窗 -->
     <style name="Theme.KamaLine.Translucent" parent="android:Theme.Translucent.NoTitleBar">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowIsTranslucent">true</item>
@@ -11,8 +13,10 @@
         <item name="android:windowAnimationStyle">@null</item>
     </style>
     <!-- 快速回覆小視窗 -->
-    <style name="Theme.KamaLine.Dialog" parent="android:Theme.Material.Light.Dialog.NoActionBar">
+    <style name="Theme.KamaLine.Dialog" parent="KmDialogBase">
         <item name="android:windowMinWidthMajor">90%</item>
         <item name="android:windowMinWidthMinor">90%</item>
+        <item name="android:windowBackground">@color/window_bg</item>
     </style>
+    <style name="KmDialogBase" parent="android:Theme.Material.Light.Dialog.NoActionBar" />
 </resources>

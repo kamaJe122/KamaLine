@@ -23,7 +23,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
-/** 快速回覆測試，以及職業測試找到的已知問題。標了 @Ignore 的目前會失敗，修好後把 @Ignore 拿掉。 */
+/** 快速回覆測試，以及 22 種職業試用時找到的問題；這些都修好了，留著防止再發生。 */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class KnownIssuesTest {
@@ -62,11 +61,10 @@ class KnownIssuesTest {
         reply("nobody").use {
             compose.onNode(hasSetTextAction()).performTextInput("在嗎")
             compose.onNodeWithText("送出").performClick()
-            compose.onNodeWithText("沒有快速回覆入口", substring = true).assertIsDisplayed()
+            compose.onNodeWithText("現在不能快速回覆", substring = true).assertIsDisplayed()
         }
     }
 
-    @Ignore("已知問題：訊息寫入沒有排隊，較舊的訊息可能蓋掉最新的")
     @Test fun 大量訊息時保留最新一則() {
         repeat(20) { r ->
             repeat(200) { post(Msg("急診群", "msg$it", "b$r"), it.toLong()) }
@@ -74,7 +72,6 @@ class KnownIssuesTest {
         }
     }
 
-    @Ignore("已知問題：重新命名的同時收到訊息，自訂名稱會消失")
     @Test fun 訊息湧入時重新命名不會遺失() {
         repeat(20) { r ->
             post(Msg("群", "0", "r$r"), 0); Thread.sleep(60)
@@ -83,13 +80,11 @@ class KnownIssuesTest {
         }
     }
 
-    @Ignore("已知問題：沒帶入口的通知會蓋掉原本可用的入口")
     @Test fun 沒帶入口的通知不會蓋掉舊入口() {
         post(Msg("A", "1", "u"), 1); post(Msg("A", "2", "u", hasEntry = false), 2)
         assertTrue(KeyUtil.keyOf("u") in ChatIntentCache.availableKeys.value)
     }
 
-    @Ignore("已知問題：轉螢幕後打到一半的字會消失")
     @Test fun 轉螢幕保留草稿() {
         post(Msg("媽媽", "吃飽沒", "m"), 1); Thread.sleep(300)
         reply("m").use {
@@ -98,10 +93,71 @@ class KnownIssuesTest {
         }
     }
 
-    @Ignore("已知問題：格式不完整的連結會讓 App 閃退")
     @Test fun 少了斜線的連結不會閃退() {
         Robolectric.buildActivity(
             OpenChatActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse("kamaline:open?c=a9993e3647")),
         ).create()
+    }
+
+    private fun open(link: String) = Robolectric.buildActivity(OpenChatActivity::class.java, Intent(Intent.ACTION_VIEW, Uri.parse(link))).create()
+    private fun started() = shadowOf(app).nextStartedActivity
+
+    @Test fun 入口失效時不會打開LINE() {
+        post(Msg("Amy", "嗨", "amy"), 1); Thread.sleep(200)
+        ChatIntentCache.get(KeyUtil.keyOf("amy"))!!.contentIntent!!.cancel()
+        val act = open("kamaline://open?c=${KeyUtil.keyOf("amy")}")
+        assertEquals("不可以自己跳到別的畫面", null, started())
+        assertTrue("要留在 KamaLine 詢問", !act.get().isFinishing)
+    }
+
+    @Test fun 同名的兩個人不會直接打開() {
+        post(Msg("外送客人", "我在樓下", room = "a"), 1); post(Msg("外送客人", "多久會到", room = "b"), 2); Thread.sleep(200)
+        val c = chat("外送客人")
+        assertTrue(c.needsChoice)
+        assertEquals(2, ChatIntentCache.candidates(c.key).size)
+        val act = open("kamaline://open?c=${c.key}")
+        assertEquals(null, started()); assertTrue(!act.get().isFinishing)
+        // 快速回覆也要先選人
+        assertTrue(com.kamaje122.kamaline.core.Replier.send(app, c, c.key, "好").orEmpty().contains("同名"))
+        // 確認是同一個人之後就直接開
+        runBlocking { app.repository.edit(c.key) { it.copy(samePerson = true) } }; ChatIntentCache.collapse(c.key)
+        open("kamaline://open?c=${c.key}")
+        assertEquals("b", started().getStringExtra("room"))
+    }
+
+    @Test fun 來電和LINEPay不會變成聊天室() {
+        post(Msg("LINE", "LINE通話來電…", reply = false), 1); post(Msg("LINE Pay", "付款完成", reply = false), 2)
+        post(Msg("媽媽", "語音通話來電中", "m"), 3); post(Msg("媽媽", "剛剛沒接到你的來電，不好意思", "m"), 4); Thread.sleep(200)
+        val all = runBlocking { app.repository.chats.first() }
+        assertEquals(listOf("媽媽"), all.map { it.displayName }); assertEquals("剛剛沒接到你的來電，不好意思", all[0].lastPreview)
+    }
+
+    @Test fun 開啟前確認時先停下來() {
+        post(Msg("屋主王", "嗨", "w"), 1); Thread.sleep(200)
+        runBlocking { app.repository.edit(KeyUtil.keyOf("w")) { it.copy(confirmOpen = true) } }
+        val act = open("kamaline://open?c=${KeyUtil.keyOf("w")}")
+        assertEquals(null, started()); assertTrue(!act.get().isFinishing)
+    }
+
+    @Test fun 外部連結只能預填不能送出() {
+        post(Msg("客服", "在嗎", "s"), 1); Thread.sleep(200)
+        val before = shadowOf(app).broadcastIntents.count { it.action == FakeLine.REPLY }
+        ActivityScenario.launch<QuickReplyActivity>(QuickReplyActivity.intent(app, KeyUtil.keyOf("s"), "訂單 123")).use {
+            compose.onNodeWithText("訂單 123").assertIsDisplayed()
+            assertEquals(before, shadowOf(app).broadcastIntents.count { it.action == FakeLine.REPLY })
+        }
+    }
+
+    @Test fun 自動化要開啟且密語正確() {
+        post(Msg("家", "嗨", "h"), 1); Thread.sleep(200)
+        fun sent() = shadowOf(app).broadcastIntents.count { it.action == FakeLine.REPLY }
+        fun call(token: String) {
+            com.kamaje122.kamaline.core.AutomationReceiver().onReceive(app, Intent().putExtra("token", token).putExtra("c", KeyUtil.keyOf("h")).putExtra("text", "到家了"))
+            Thread.sleep(300)
+        }
+        val n = sent()
+        call("abcdefghijk"); assertEquals("預設關閉", n, sent())
+        app.settings.update { it.copy(automation = true, automationToken = "abcdefghijk") }
+        call("wrong-token"); assertEquals("密語不對", n, sent())
     }
 }

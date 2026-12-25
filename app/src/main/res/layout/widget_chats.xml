@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="8dp" android:background="@drawable/widget_bg">
+    <LinearLayout android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:paddingStart="6dp" android:paddingEnd="6dp" android:paddingBottom="4dp">
+        <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:textColor="@color/widget_text" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+        <TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/widget_sub" android:textSize="12sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+        android:text="@string/widget_empty" android:textColor="@color/widget_sub" android:textSize="14sp" android:visibility="gone" />
+    <LinearLayout android:id="@+id/grid" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" />
+    <TextView android:id="@+id/quick" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
+        android:padding="10dp" android:background="@drawable/widget_quick" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"
+        android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+</LinearLayout>

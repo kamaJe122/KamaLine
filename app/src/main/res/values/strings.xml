@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KM KamaLine</string>
+    <string name="widget_name">KamaLine 聊天室</string>
+    <string name="widget_desc">一格一個聊天室，點一下直接打開</string>
+    <string name="widget_empty">還沒有聊天室，點這裡打開 KamaLine</string>
+    <string name="tile_name">KM 直達</string>
 </resources>

@@ -1,11 +1,14 @@
 package com.kamaje122.kamaline.util
 
 import java.security.MessageDigest
+import java.security.SecureRandom
 
-/** 把聊天室原始識別值轉成短 key，給網址用。 */
+/** 聊天室代號：把原始識別值轉成短 key，並檢查網址帶進來的代號。 */
 object KeyUtil {
     const val KEY_LENGTH = 10
-    private val KEY_REGEX = Regex("^[0-9a-f]{$KEY_LENGTH}$")
+    private val SLUG = Regex("^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$")
+    private const val ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+    private val random = SecureRandom()
 
     /** SHA-1 後取前 10 碼（小寫十六進位）。 */
     fun keyOf(raw: String): String {
@@ -13,6 +16,12 @@ object KeyUtil {
         return digest.joinToString("") { "%02x".format(it) }.take(KEY_LENGTH)
     }
 
-    /** 檢查從網址收到的 key 格式是否正確，避免奇怪的輸入。 */
-    fun isValidKey(key: String?): Boolean = key != null && KEY_REGEX.matches(key)
+    /** 隨機代號，無法從姓名反推。 */
+    fun randomCode(length: Int = 11): String =
+        (1..length).map { ALPHABET[random.nextInt(ALPHABET.length)] }.joinToString("")
+
+    fun isValidSlug(s: String?): Boolean = s != null && SLUG.matches(s)
+
+    /** 檢查從網址收到的代號格式是否正確（舊的 10 碼 key 也符合）。 */
+    fun isValidKey(key: String?): Boolean = isValidSlug(key)
 }
