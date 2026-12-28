@@ -15,8 +15,11 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kamaje122.kamaline.data.Filter
 import com.kamaje122.kamaline.km
+import com.kamaje122.kamaline.permission.AppPermissions
 import com.kamaje122.kamaline.ui.common.LockGate
 import com.kamaje122.kamaline.ui.screens.BroadcastScreen
 import com.kamaje122.kamaline.ui.screens.EditScreen
@@ -59,6 +62,10 @@ class MainActivity : ComponentActivity() {
                         }
                         BackHandler(enabled = stack.size > 1, onBack = back)
                         val page = stack.last()
+                        // 每一版第一次打開時，把還沒開的權限一次列出來（解鎖後、在首頁時才跳，不打斷教學）
+                        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                            if (stack.last() == "home" && AppPermissions.due(this@MainActivity) > 0) AppPermissions.open(this@MainActivity)
+                        }
                         when {
                             page == "setup" -> SetupScreen(vm, onDone = back)
                             page.startsWith("settings") -> SettingsScreen(vm, page.substringAfter('/', ""), go, back)

@@ -56,6 +56,7 @@ import com.kamaje122.kamaline.data.FolderRule
 import com.kamaje122.kamaline.data.Sort
 import com.kamaje122.kamaline.data.Theme
 import com.kamaje122.kamaline.km
+import com.kamaje122.kamaline.permission.AppPermissions
 import com.kamaje122.kamaline.service.LineListenerService
 import com.kamaje122.kamaline.ui.BigButtonActivity
 import com.kamaje122.kamaline.ui.MainViewModel
@@ -125,6 +126,8 @@ private fun Overview(s: AppSettings, go: (String) -> Unit) {
     Entry("🎨", "外觀與操作", "${Theme.labels[s.theme]}・字 ${(s.fontScale * 100).toInt()}%・單手 ${on(s.oneHand)}・大按鈕 ${on(s.bigButtons)}・雙時區 ${if (s.travelZone.isEmpty()) "關" else "開"}") { go("settings/look") }
     Entry("📱", "桌面與大按鈕", "小工具・快速設定磚・長按圖示・${s.bigCount} 格大按鈕") { go("settings/desktop") }
     Entry("💼", "職業設定", s.job.ifEmpty { "22 種職業，一次放好範本和關鍵字" }) { go("settings/job") }
+    val missing = remember(tick) { AppPermissions.missing(ctx) }
+    Entry("🔐", "手機權限", if (missing.isEmpty()) "都開好了・每次更新後會檢查" else "⚠️ 還有 ${missing.size} 個沒開：${missing.joinToString("、") { it.title }}") { AppPermissions.open(ctx) }
     Entry("🎁", "更新", "版本 ${BuildConfig.VERSION_NAME}・自動檢查 ${on(s.autoCheckUpdate)}・測試版 ${on(s.betaUpdates)}・簽章指紋") { go("settings/update") }
     Entry("💾", "備份與換手機", "匯出 CSV・備份檔（可加密碼）・匯入・清除資料") { go("settings/backup") }
     Entry("🧰", "狀態與進階", "電力・運作紀錄・自動化工具 ${on(s.automation)}・關於") { go("settings/advanced") }
