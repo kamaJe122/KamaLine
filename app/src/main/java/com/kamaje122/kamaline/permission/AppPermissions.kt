@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.pm.PackageInfoCompat
+import com.kamaje122.kamaline.maps.GoogleMaps
+import com.kamaje122.kamaline.maps.Here
 import com.kamaje122.kamaline.util.PermissionUtil
 
 /**
@@ -46,6 +48,8 @@ object AppPermissions {
                 page = PermissionUtil.batteryListIntent())
             item("calendar", "日曆", "快速回覆的「插入空檔」", context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED,
                 listOf(Manifest.permission.READ_CALENDAR))
+            // 有設定 Google 地圖金鑰才會用到
+            if (GoogleMaps(context).isReady) item("location", "位置", "查車程時，從現在的位置出發", Here.allowed(context), Here.PERMISSIONS)
             item("install", "安裝不明應用程式", "直接在 App 裡更新到新版", context.packageManager.canRequestPackageInstalls(),
                 page = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkg))
         }
