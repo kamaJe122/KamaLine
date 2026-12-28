@@ -50,6 +50,7 @@ import com.kamaje122.kamaline.core.Templates
 import com.kamaje122.kamaline.data.ChatEntity
 import com.kamaje122.kamaline.data.Status
 import com.kamaje122.kamaline.km
+import com.kamaje122.kamaline.maps.GoogleMaps
 import com.kamaje122.kamaline.ui.common.Avatar
 import com.kamaje122.kamaline.ui.common.KmButton
 import com.kamaje122.kamaline.ui.common.LockGate
@@ -187,7 +188,7 @@ private fun ReplyPanel(firstKey: String, prefill: String, onClose: () -> Unit) {
         }
     }
 
-    filling?.let { t -> BlankDialog(t, name, onDismiss = { filling = null }) { filled -> filling = null; text = ""; append(filled) } }
+    filling?.let { t -> BlankDialog(t, name, onDismiss = { filling = null }, address = if (s.hidePreview || s.anonymous) "" else GoogleMaps.addressIn(chat?.lastPreview)) { filled -> filling = null; text = ""; append(filled) } }
     confirm?.let { t ->
         AlertDialog(
             onDismissRequest = { confirm = null },
@@ -198,23 +199,29 @@ private fun ReplyPanel(firstKey: String, prefill: String, onClose: () -> Unit) {
     }
 }
 
-/** 填寫範本裡的 [空格]。 */
+/** 填寫範本裡的 [空格]。[分鐘] 可以用 Google 地圖查；[address] 是對方說的地址。 */
 @Composable
-fun BlankDialog(template: String, name: String, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+fun BlankDialog(template: String, name: String, onDismiss: () -> Unit, address: String = "", onDone: (String) -> Unit) {
     val blanks = remember(template) { Templates.blanks(template) }
     val values = remember(template) { mutableStateMapOf<String, String>().apply { blanks.forEach { put(it.label, it.default) } } }
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text("填一下空格") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                blanks.forEach { b -> OutlinedTextField(values[b.label].orEmpty(), { values[b.label] = it }, label = { Text(b.label) }, singleLine = true) }
-                Text("預覽：" + Templates.fill(template, name, values = values), style = MaterialTheme.typography.bodySmall)
-            }
-        },
+        text = { BlankFields(template, name, address, values) },
         confirmButton = { TextButton(enabled = blanks.all { values[it.label]?.isNotBlank() == true }, onClick = { onDone(Templates.fill(template, name, values = values)) }) { Text("放進輸入框") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
     )
 }
+
+/** 視窗裡的內容；分開寫才能單獨測。 */
+@Composable
+fun BlankFields(template: String, name: String, address: String, values: MutableMap<String, String>) =
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Templates.blanks(template).forEach { b ->
+            OutlinedTextField(values[b.label].orEmpty(), { values[b.label] = it }, label = { Text(b.label) }, singleLine = true)
+            if (b.label.endsWith("分鐘")) WayFinder(address) { values[b.label] = it.toString() }
+        }
+        Text("預覽：" + Templates.fill(template, name, values = values), style = MaterialTheme.typography.bodySmall)
+    }
 
 /** 交給手機裡的翻譯 App；KamaLine 自己不會把訊息傳出去。 */
 fun translate(c: Context, text: String) {

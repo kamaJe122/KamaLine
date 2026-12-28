@@ -17,6 +17,7 @@ import com.kamaje122.kamaline.data.ChatEntity
 import com.kamaje122.kamaline.data.ChatRepository
 import com.kamaje122.kamaline.data.SettingsStore
 import com.kamaje122.kamaline.data.Theme
+import com.kamaje122.kamaline.maps.GoogleMaps
 import com.kamaje122.kamaline.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +75,7 @@ class KamaLineApp : Application() {
         repository.deleteAll()
         ChatIntentCache.clear()
         Avatars.deleteAll(this)
+        GoogleMaps(this).clear()
         keys.forEach { Notifier.cancel(this, it); surfaces.disableShortcut(it) }
         EntryKeeper.save(this)
         surfaces.refresh()

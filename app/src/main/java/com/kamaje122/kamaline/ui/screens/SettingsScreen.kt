@@ -59,7 +59,9 @@ import com.kamaje122.kamaline.km
 import com.kamaje122.kamaline.permission.AppPermissions
 import com.kamaje122.kamaline.service.LineListenerService
 import com.kamaje122.kamaline.ui.BigButtonActivity
+import com.kamaje122.kamaline.maps.GoogleMaps
 import com.kamaje122.kamaline.ui.MainViewModel
+import com.kamaje122.kamaline.ui.MapsKeyDialog
 import com.kamaje122.kamaline.ui.common.Clip
 import com.kamaje122.kamaline.ui.common.KmButton
 import com.kamaje122.kamaline.ui.common.Tone
@@ -249,9 +251,15 @@ private fun FolderEditor(vm: MainViewModel, s: AppSettings, index: Int, start: F
 @Composable
 private fun Reply(vm: MainViewModel, s: AppSettings) {
     Block("範本") {
-        ListRow("常用回覆", s.templates, "可以用的寫法：\n{稱呼} {時間} {日期} {星期}　自動帶入\n{+10分}　十分鐘後的時間\n[地點]　送出前要填的空格\n[箱數:30]　空格的預設值\n1月：新年快樂　只在那個月出現") { v -> vm.set { it.copy(templates = v) } }
+        ListRow("常用回覆", s.templates, "可以用的寫法：\n{稱呼} {時間} {日期} {星期}　自動帶入\n{+10分}　十分鐘後的時間\n[地點]　送出前要填的空格\n[箱數:30]　空格的預設值\n[分鐘:5]　可以用 Google 地圖查車程\n1月：新年快樂　只在那個月出現") { v -> vm.set { it.copy(templates = v) } }
         ListRow("常用表情", s.emojis.split(' ').filter { it.isNotBlank() }, "會放在回覆框下方") { v -> vm.set { it.copy(emojis = v.joinToString(" ")) } }
     }
+    val ctx = LocalContext.current; var askKey by remember { mutableStateOf(false) }
+    val maps = remember(askKey) { GoogleMaps(ctx) }
+    Block("查車程") {
+        ValueRow("Google 地圖金鑰", if (maps.isReady) "已設定" else "還沒有", maps.usage.ifEmpty { "填「約 [分鐘] 分鐘到」時，自動查好分鐘" }) { askKey = true }
+    }
+    if (askKey) MapsKeyDialog { askKey = false }
     Block("送出") {
         SwitchRow("送出前都先確認", "會顯示「即將傳給：誰」", s.confirmSend) { v -> vm.set { it.copy(confirmSend = v) } }
         SwitchRow("回完自動跳到下一位", "接著處理下一個待回覆的人", s.nextAfterReply) { v -> vm.set { it.copy(nextAfterReply = v) } }
@@ -318,7 +326,10 @@ private const val PRIVACY = """📱 資料放哪裡
 名稱、備註、訊息內容、頭像都只存在這支手機的 KamaLine 裡，沒有帳號，也沒有伺服器。
 
 🌐 什麼時候會連網
-只有「檢查更新」會連到 GitHub 下載新版。聊天資料不會送出去。
+「檢查更新」會連到 GitHub 下載新版。你按「查車程」時，會把你填的出發地和目的地交給 Google 地圖（用你自己的金鑰）。除了這兩件事都不連網，聊天資料不會送出去。
+
+📍 定位
+只有查車程選「現在位置」時，才問手機一次。不會在背景取得，也不會記下來。
 
 🔗 連結裡有什麼
 只有一個代號，沒有名字和訊息。代號放在網址 # 後面，瀏覽器不會把它送到網站。
@@ -480,7 +491,7 @@ private fun BackupSection(vm: MainViewModel) {
         )
     }
     if (wipe) AlertDialog(
-        onDismissRequest = { wipe = false }, title = { Text("清除所有資料？") }, text = { Text("聊天室、備註、連結代號、桌面捷徑全部清掉，無法復原。貼在 Notion 的連結也會失效。\n\n建議先匯出備份檔。") },
+        onDismissRequest = { wipe = false }, title = { Text("清除所有資料？") }, text = { Text("聊天室、備註、連結代號、桌面捷徑、Google 地圖金鑰全部清掉，無法復原。貼在 Notion 的連結也會失效。\n\n建議先匯出備份檔。") },
         confirmButton = { TextButton(onClick = { wipe = false; app.appScope.launch { app.clearAll() }; toast("已清除") }) { Text("直接清除", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { Row { TextButton(onClick = { wipe = false }) { Text("取消") }; TextButton(onClick = { wipe = false; askExport = true }) { Text("先匯出") } } },
     )
